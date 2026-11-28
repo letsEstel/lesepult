@@ -594,6 +594,10 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
   .tab{padding:0 9px}
   .wb-head h2{font-size:28px}
 }
+.wb-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;max-width:none}
+.wb-lang{display:flex;gap:2px;flex:none;margin-bottom:6px}
+.wb-lang button{border:1px solid transparent;background:none;border-radius:5px;padding:3px 9px;font:13px var(--f-ui);color:var(--ink-3);cursor:pointer}
+.wb-lang button[aria-pressed="true"]{color:var(--ink);border-color:var(--rule-2)}
 :root{--f-de:"Literata",Georgia,"Times New Roman",serif;--f-frak:"UnifrakturMaguntia","Literata",Georgia,serif;--f-zh:"Noto Serif SC","Songti SC","STSong","SimSun",serif}
 </style>
 </head>
@@ -718,7 +722,8 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 <!-- DICTIONARY -->
 <section id="v-wb" class="view" hidden data-nolink>
   <div class="wrap wb-wrap">
-    <div class="sec-head"><div class="eyebrow">Wörterbuch</div><h2>德英词典</h2></div>
+    <div class="sec-head wb-top"><div><div class="eyebrow">Wörterbuch</div><h2 id="wbTitle">德英词典</h2></div>
+      <div class="wb-lang" role="group" aria-label="界面语言 / Interface language"><button data-wblang="zh" lang="zh"></button><button data-wblang="en" lang="en"></button></div></div>
     <input id="wbQ" class="search" type="search" placeholder="查德语词（原形或任何变形，如 sah、Häuser），也可以输入英语词反查" autocomplete="off" autocapitalize="off" spellcheck="false" lang="de" aria-label="查德语词">
     <div class="wb-info" id="wbInfo"></div>
     <div class="wb-list" id="wbList"></div>
@@ -1587,6 +1592,10 @@ load('dict').then(d=>{ DICT=d; linkify(document.body); }).catch(()=>{});
    「下载完整词典」 fetches all of them so the service worker keeps them for offline use. Routes: #wb, #wb/<word>. */
 const WB={meta:null, metaP:null, shards:{}, q:'', seq:0};
 const wbStore=mkStore('reader.wb.');
+// interface language of the dictionary: ?lang=en in the address, else the reader's last choice, else the browser's
+WB.lang=(()=>{ try{ const q=new URLSearchParams(location.search).get('lang'); if(q==='en'||q==='zh'){ wbStore.set('lang',q); return q; } }catch(e){}
+  return wbStore.get('lang','') || (/^zh/i.test(navigator.language||'zh')?'zh':'en'); })();
+const wt=(zh,en)=>WB.lang==='en'?en:zh;
 const wfold=w=>w.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/[ßẞ]/g,'ss').normalize('NFKD').replace(/[^a-z]/g,'');
 function wbMeta(){
   if(WB.meta) return Promise.resolve(WB.meta);
@@ -1618,11 +1627,13 @@ async function wbEnLoad(fq,deep){
   return Promise.all(WB.enKeys.filter(k=>p.startsWith(k)||(deep&&k.length===p.length+1&&k.startsWith(p))).map(wbEnShard)).catch(()=>[]);
 }
 const enRow=([w,hint,pg])=>{ const [pos,g]=(pg||'').split(' ');
-  return '<button class="wb-row" data-route="wb/'+esc(encodeURIComponent(w))+'"><b lang="de">'+(g?'<small class="wb-art">'+esc(g.split('').map(x=>ART[x]).join('/'))+'</small> ':'')+esc(w)+'</b><span>'+esc([WBPOS[pos]||pos,hint].filter(Boolean).join(' · '))+'</span></button>'; };
+  return '<button class="wb-row" data-route="wb/'+esc(encodeURIComponent(w))+'"><b lang="de">'+(g?'<small class="wb-art">'+esc(g.split('').map(x=>ART[x]).join('/'))+'</small> ':'')+esc(w)+'</b><span>'+esc([posName(pos),hint].filter(Boolean).join(' · '))+'</span></button>'; };
 async function wbLoad(fq,deep){ const ks=wbKeysFor(fq,deep); const sh=await Promise.all(ks.map(wbShard)); return sh; }
-const WBPOS={noun:'名词',verb:'动词',adj:'形容词',adv:'副词',prep:'介词',conj:'连词',pron:'代词',det:'限定词',article:'冠词',num:'数词',
+const WBPOS_ZH={noun:'名词',verb:'动词',adj:'形容词',adv:'副词',prep:'介词',conj:'连词',pron:'代词',det:'限定词',article:'冠词',num:'数词',
   intj:'感叹词',particle:'小品词',name:'专名',phrase:'短语',prefix:'前缀',suffix:'后缀',abbrev:'缩写',contraction:'缩合词',proverb:'谚语',
   prep_phrase:'介词短语',postp:'后置词',affix:'词缀',character:'字母',symbol:'符号'};
+const WBPOS_EN={adj:'adjective',adv:'adverb',prep:'preposition',conj:'conjunction',pron:'pronoun',det:'determiner',num:'numeral',intj:'interjection',name:'proper noun',abbrev:'abbreviation',prep_phrase:'prepositional phrase',postp:'postposition'};
+const posName=p=>WB.lang==='en'?(WBPOS_EN[p]||p):(WBPOS_ZH[p]||p);
 const WBTAG={nominative:'主格',genitive:'属格',dative:'与格',accusative:'宾格',singular:'单数',plural:'复数',present:'现在时',past:'过去时',
   preterite:'过去时',perfect:'完成时',participle:'分词',infinitive:'不定式',imperative:'命令式','subjunctive-i':'第一虚拟式','subjunctive-ii':'第二虚拟式',
   subjunctive:'虚拟式',indicative:'直陈式','first-person':'第一人称','second-person':'第二人称','third-person':'第三人称',comparative:'比较级',
@@ -1641,22 +1652,23 @@ const TAGCODE={N:'nominative',G:'genitive',D:'dative',A:'accusative',s:'singular
 const untag=t=>String(t||'').split(' ').map(c=>TAGCODE[c]||c).join(' ');
 // form index entries are "headword" or "headword|alt" (old / variant spelling)
 const fHead=v=>{ const i=v.indexOf('|'); return i<0?[v,'']:[v.slice(0,i),v.slice(i+1)]; };
-const fHow=h=>h==='alt'?'旧拼写或异体':'';
+const fHow=h=>h==='alt'?wt('旧拼写或异体','old spelling or variant'):'';
 const wbAudio=p=>'https://upload.wikimedia.org/wikipedia/commons/'+(/\.mp3$/i.test(p)?p:'transcoded/'+p+'/'+p.split('/').pop()+'.mp3');
-const wbTags=s=>(Array.isArray(s)?s:String(s||'').split(' ')).filter(Boolean).map(t=>WBTAG[t]!=null?WBTAG[t]:t).filter(Boolean).join(' ');
+const tagName=t=>WB.lang==='en'?(t==='error-unknown-tag'?'':t.replace(/-/g,' ').replace(/^alt$/,'variant')):(WBTAG[t]!=null?WBTAG[t]:t);
+const wbTags=s=>(Array.isArray(s)?s:String(s||'').split(' ')).filter(Boolean).map(tagName).filter(Boolean).join(' ');
 const ART={m:'der',f:'die',n:'das'};
 const sizeMB=b=>(b/1048576).toFixed(b<1048576*10?1:0)+' MB';
 
 /* ---- search ---- */
 async function wbSearch(q){
   const seq=++WB.seq, fq=wfold(q), box=$('#wbList');
-  if(fq.length<2){ box.innerHTML=fq?'<p class="wb-hint">再输入一个字母……</p>':''; return; }
-  let sh, en; try{ await wbMeta(); [sh,en]=await Promise.all([wbLoad(fq,true), wbEnLoad(fq,false)]); }catch(e){ if(seq===WB.seq) box.innerHTML='<p class="wb-hint">词典数据加载失败。</p>'; return; }
+  if(fq.length<2){ box.innerHTML=fq?'<p class="wb-hint">'+wt('再输入一个字母……','Type one more letter…')+'</p>':''; return; }
+  let sh, en; try{ await wbMeta(); [sh,en]=await Promise.all([wbLoad(fq,true), wbEnLoad(fq,false)]); }catch(e){ if(seq===WB.seq) box.innerHTML='<p class="wb-hint">'+wt('词典数据加载失败。','Could not load the dictionary.')+'</p>'; return; }
   if(seq!==WB.seq) return;
   let enHits=null; for(const s of en) if(s.r[q.trim().toLowerCase()]) enHits=s.r[q.trim().toLowerCase()];
   const ql=q.trim().toLowerCase(), rows=[], seen=new Set();
   const add=(w,how,ent)=>{ if(seen.has(w)) return; seen.add(w); rows.push({w,how,ent}); };
-  for(const s of sh) for(const v of (s.f[ql]||[])) { const [w,how]=fHead(v); /* a form: point to its headword, which may live in another shard */ add(w,'「'+q.trim()+'」的'+(how?fHow(how).replace('或','/'):'原形'),null); }
+  for(const s of sh) for(const v of (s.f[ql]||[])) { const [w,how]=fHead(v); /* a form: point to its headword, which may live in another shard */ add(w,wt('「'+q.trim()+'」的'+(how?fHow(how).replace('或','/'):'原形'), (how?fHow(how):'base form')+' of “'+q.trim()+'”'),null); }
   const cands=[];
   for(const s of sh) for(const w in s.e){ const f=wfold(w); if(f.startsWith(fq)) cands.push([w,s.e[w]]); }
   const rank=v=>Math.max(...v.map(e=>e.r||0));
@@ -1664,10 +1676,10 @@ async function wbSearch(q){
   cands.slice(0,40).forEach(([w,v])=>add(w,'',v));
   // a German word typed exactly comes before the English group; otherwise English first
   const exactDe=rows.length&&rows[0].w.toLowerCase()===q.trim().toLowerCase();
-  const enHtml=enHits?'<h4 class="wb-grp">英 → 德 <span lang="en">'+esc(q.trim())+'</span></h4>'+enHits.map(enRow).join('')+(rows.length>(exactDe?1:0)?'<h4 class="wb-grp">德语词</h4>':''):'';
-  if(!rows.length&&!enHits){ box.innerHTML='<p class="wb-hint">没有找到以「'+esc(q)+'」开头的词。</p>'; return; }
+  const enHtml=enHits?'<h4 class="wb-grp">'+wt('英 → 德','English → German')+' <span lang="en">'+esc(q.trim())+'</span></h4>'+enHits.map(enRow).join('')+(rows.length>(exactDe?1:0)?'<h4 class="wb-grp">'+wt('德语词','German words')+'</h4>':''):'';
+  if(!rows.length&&!enHits){ box.innerHTML='<p class="wb-hint">'+wt('没有找到以「'+esc(q)+'」开头的词。','No word starting with “'+esc(q)+'”.')+'</p>'; return; }
   const deRows=rows.slice(0,40).map(r=>{ const e=r.ent&&r.ent[0];
-    const sub=e?(WBPOS[e.p]||e.p)+(e.g?' · '+e.g.split('').map(g=>ART[g]).join('/'):'')+' — '+(e.s[0]?e.s[0][0]:''):r.how;
+    const sub=e?(posName(e.p))+(e.g?' · '+e.g.split('').map(g=>ART[g]).join('/'):'')+' — '+(e.s[0]?e.s[0][0]:''):r.how;
     return '<button class="wb-row" data-route="wb/'+esc(encodeURIComponent(r.w))+'"><b lang="de">'+esc(r.w)+'</b><span>'+esc(sub)+'</span></button>'; });
   box.innerHTML=exactDe ? deRows[0]+enHtml+deRows.slice(1).join('') : enHtml+deRows.join('');
 }
@@ -1678,23 +1690,23 @@ function nounTable(fm){
   const C=['nominative','genitive','dative','accusative'], N=['singular','plural'], cell={};
   fm.forEach(([f,t])=>{ const ts=t.split(' '); const c=C.find(x=>ts.includes(x)), n=N.find(x=>ts.includes(x)); if(c&&n&&!ts.includes('indefinite')){ const k=c+n; (cell[k]=cell[k]||[]).includes(f)||(cell[k]=cell[k]||[]).push(f); } });
   if(Object.keys(cell).length<3) return '';
-  return '<table class="tbl wb-tbl"><thead><tr><th></th><th>单数</th><th>复数</th></tr></thead><tbody>'+C.map(c=>'<tr><th>'+WBTAG[c]+'</th>'+N.map(n=>'<td lang="de">'+esc((cell[c+n]||['—']).join(' / '))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  return '<table class="tbl wb-tbl"><thead><tr><th></th><th>'+tagName('singular')+'</th><th>'+tagName('plural')+'</th></tr></thead><tbody>'+C.map(c=>'<tr><th>'+tagName(c)+'</th>'+N.map(n=>'<td lang="de">'+esc((cell[c+n]||['—']).join(' / '))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
 function verbTables(fm){
   const P=[['first-person','singular','ich'],['second-person','singular','du'],['third-person','singular','er/sie/es'],['first-person','plural','wir'],['second-person','plural','ihr'],['third-person','plural','sie/Sie']];
-  const T=[['现在时',t=>t.includes('present')&&!t.some(x=>/subjunctive/.test(x))],['过去时',t=>(t.includes('past')||t.includes('preterite'))&&!t.includes('participle')&&!t.some(x=>/subjunctive/.test(x))],
-    ['第一虚拟式',t=>t.includes('subjunctive-i')],['第二虚拟式',t=>t.includes('subjunctive-ii')]];
-  const used=new Set(), grid=T.map(([name,ok])=>{ const row=P.map(([p,n])=>{ const v=[]; fm.forEach((x,i)=>{ const ts=x[1].split(' '); if(ok(ts)&&ts.includes(p)&&ts.includes(n)&&!ts.includes('imperative')&&!ts.includes('participle')){ used.add(i); if(!v.includes(x[0])) v.push(x[0]); } }); return v; }); return {name,row}; }).filter(g=>g.row.some(v=>v.length));
+  const T=[['pres',wt('现在时','present'),t=>t.includes('present')&&!t.some(x=>/subjunctive/.test(x))],['past',wt('过去时','preterite'),t=>(t.includes('past')||t.includes('preterite'))&&!t.includes('participle')&&!t.some(x=>/subjunctive/.test(x))],
+    ['k1',wt('第一虚拟式','subjunctive I'),t=>t.includes('subjunctive-i')],['k2',wt('第二虚拟式','subjunctive II'),t=>t.includes('subjunctive-ii')]];
+  const used=new Set(), grid=T.map(([id,name,ok])=>{ const row=P.map(([p,n])=>{ const v=[]; fm.forEach((x,i)=>{ const ts=x[1].split(' '); if(ok(ts)&&ts.includes(p)&&ts.includes(n)&&!ts.includes('imperative')&&!ts.includes('participle')){ used.add(i); if(!v.includes(x[0])) v.push(x[0]); } }); return v; }); return {id,name,row}; }).filter(g=>g.row.some(v=>v.length));
   const pick=f=>{ const v=[]; fm.forEach((x,i)=>{ if(f(x[1].split(' '))){ used.add(i); if(!v.includes(x[0])) v.push(x[0]); } }); return v; };
   const aux=pick(t=>t.includes('auxiliary')), p2=pick(t=>has(t,'participle','past')), p1=pick(t=>has(t,'participle','present')),
         imp=[pick(t=>has(t,'imperative','singular')),pick(t=>has(t,'imperative','plural'))], zu=pick(t=>t.includes('infinitive-zu')||(t.includes('zu')&&t.includes('infinitive')));
-  const g3=grid.find(g=>g.name==='现在时'), gp=grid.find(g=>g.name==='过去时');
-  const prin=[['er 现在时',g3&&g3.row[2]],['过去时',gp&&gp.row[0]],['第二分词',p2],['助动词',aux]].filter(x=>x[1]&&x[1].length);
+  const g3=grid.find(g=>g.id==='pres'), gp=grid.find(g=>g.id==='past');
+  const prin=[[wt('er 现在时','er, present'),g3&&g3.row[2]],[wt('过去时','preterite'),gp&&gp.row[0]],[wt('第二分词','past participle'),p2],[wt('助动词','auxiliary'),aux]].filter(x=>x[1]&&x[1].length);
   let h='';
   if(prin.length) h+='<div class="wb-prin">'+prin.map(([k,v])=>'<span><small>'+k+'</small><b lang="de">'+esc(v.join(' / '))+'</b></span>').join('')+'</div>';
   if(grid.length) h+='<div class="scroll"><table class="tbl wb-tbl wb-conj"><thead><tr><th></th>'+grid.map(g=>'<th>'+g.name+'</th>').join('')+'</tr></thead><tbody>'+
     P.map((p,pi)=>'<tr><th lang="de">'+p[2]+'</th>'+grid.map(g=>'<td lang="de">'+esc(g.row[pi].join(' / ')||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-  const more=[['命令式',imp[0].concat(imp[1])],['第一分词',p1],['带 zu 不定式',zu]].filter(x=>x[1].length);
+  const more=[[wt('命令式','imperative'),imp[0].concat(imp[1])],[wt('第一分词','present participle'),p1],[wt('带 zu 不定式','zu-infinitive'),zu]].filter(x=>x[1].length);
   if(more.length) h+='<div class="wb-prin">'+more.map(([k,v])=>'<span><small>'+k+'</small><b lang="de">'+esc(v.join(' / '))+'</b></span>').join('')+'</div>';
   return {h, used};
 }
@@ -1702,13 +1714,13 @@ function verbTables(fm){
 function adjTable(lemma, fm){
   const cmp=fm.filter(x=>x[1].split(' ').includes('comparative')).map(x=>x[0]), sup=fm.filter(x=>x[1].split(' ').includes('superlative')).map(x=>x[0]);
   let h='';
-  if(cmp.length||sup.length) h+='<div class="wb-prin"><span><small>原级</small><b lang="de">'+esc(lemma)+'</b></span>'+(cmp.length?'<span><small>比较级</small><b lang="de">'+esc(cmp.join(' / '))+'</b></span>':'')+(sup.length?'<span><small>最高级</small><b lang="de">'+esc(sup.join(' / '))+'</b></span>':'')+'</div>';
+  if(cmp.length||sup.length) h+='<div class="wb-prin"><span><small>'+wt('原级','positive')+'</small><b lang="de">'+esc(lemma)+'</b></span>'+(cmp.length?'<span><small>'+wt('比较级','comparative')+'</small><b lang="de">'+esc(cmp.join(' / '))+'</b></span>':'')+(sup.length?'<span><small>'+wt('最高级','superlative')+'</small><b lang="de">'+esc(sup.join(' / '))+'</b></span>':'')+'</div>';
   if(!/^[a-zäöüß]+$/.test(lemma)) return h;
   let st=lemma; if(/[^e]el$/.test(st)) st=st.slice(0,-2)+'l'; else if(/(au|eu)er$/.test(st)) st=st.slice(0,-2)+'r'; else if(st==='hoch') st='hoh'; else if(/e$/.test(st)) st=st.slice(0,-1);
   const S={strong:[['er','e','es','e'],['en','er','en','er'],['em','er','em','en'],['en','e','es','e']],weak:[['e','e','e','en'],['en','en','en','en'],['en','en','en','en'],['en','e','e','en']],mixed:[['er','e','es','en'],['en','en','en','en'],['en','en','en','en'],['en','e','es','en']]};
   const AR={strong:['','','',''],weak:['der','die','das','die'],mixed:['ein','eine','ein','keine']};
-  const cs=['主格','属格','与格','宾格'], gs=['阳性','阴性','中性','复数'];
-  h+='<details class="wb-more"><summary>形容词变格表（按规则生成）</summary>'+['strong','weak','mixed'].map(k=>'<div class="scroll"><table class="tbl wb-tbl"><caption>'+WBTAG[k]+(k==='weak'?'（定冠词后）':k==='mixed'?'（不定冠词后）':'（无冠词）')+'</caption><thead><tr><th></th>'+gs.map(g=>'<th>'+g+'</th>').join('')+'</tr></thead><tbody>'+
+  const cs=['nominative','genitive','dative','accusative'].map(tagName), gs=['masculine','feminine','neuter','plural'].map(tagName);
+  h+='<details class="wb-more"><summary>'+wt('形容词变格表（按规则生成）','Adjective endings (generated by rule)')+'</summary>'+['strong','weak','mixed'].map(k=>'<div class="scroll"><table class="tbl wb-tbl"><caption>'+tagName(k)+(k==='weak'?wt('（定冠词后）',' (after der/die/das)'):k==='mixed'?wt('（不定冠词后）',' (after ein/kein)'):wt('（无冠词）',' (no article)'))+'</caption><thead><tr><th></th>'+gs.map(g=>'<th>'+g+'</th>').join('')+'</tr></thead><tbody>'+
     cs.map((c,ci)=>'<tr><th>'+c+'</th>'+S[k][ci].map(e=>'<td lang="de">'+esc(st+e)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('')+'</details>';
   return h;
 }
@@ -1721,7 +1733,7 @@ function formsHtml(w,e){
   const shown=new Set(fm.filter((x,i)=>used.has(i)).map(x=>x[0]));
   const rest=fm.filter((x,i)=>!used.has(i) && x[0]!==w && !shown.has(x[0]) && !/auxiliary/.test(x[1]));
   if(rest.length) h+='<div class="wb-forms">'+rest.slice(0,30).map(([f,t])=>'<span><b lang="de">'+esc(f)+'</b>'+(t?' <small>'+esc(wbTags(t))+'</small>':'')+'</span>').join('')+'</div>';
-  return h?'<section class="wb-sec"><h3>变形</h3>'+h+'</section>':'';
+  return h?'<section class="wb-sec"><h3>'+wt('变形','Forms')+'</h3>'+h+'</section>':'';
 }
 
 /* ---- examples: every word is clickable, the looked-up word is bold ---- */
@@ -1735,79 +1747,89 @@ function examplesHtml(w,x,ents){
   ents.forEach(e=>{ if(e.p!=='adj') return; const bases=[w.toLowerCase()].concat((e.fm||[]).filter(([,t])=>/\b(cp|sp)\b/.test(t)).map(([f])=>f.toLowerCase().replace(/^am\s+/,'').replace(/en$/,'')));
     bases.forEach(b=>['','e','en','em','er','es'].forEach(x=>forms.add(b.replace(/e$/,'')+x))); });
   let h='';
-  if(x.b) h+='<h4>本站书中的原句</h4><ul class="wb-ex">'+x.b.map(([de,zh,route,book])=>'<li><p class="de" lang="de">'+exDe(de,forms)+'</p><p class="wb-tr">'+esc(zh)+'</p><button class="wb-src" data-route="'+esc(route)+'">《'+esc(book)+'》 →</button></li>').join('')+'</ul>';
-  if(x.t) h+='<h4>例句 <small>Tatoeba</small></h4><ul class="wb-ex">'+x.t.map(([de,en])=>'<li><p class="de" lang="de">'+exDe(de,forms)+'</p><p class="wb-tr" lang="en">'+esc(en)+'</p></li>').join('')+'</ul>';
-  if(x.l) h+='<h4>真实语料 <small>Leipzig</small></h4><ul class="wb-ex">'+x.l.map(de=>'<li><p class="de" lang="de">'+exDe(de,forms)+'</p></li>').join('')+'</ul>';
+  if(x.b) h+='<h4>'+wt('本站书中的原句','In the books on this site')+'</h4><ul class="wb-ex">'+x.b.map(([de,zh,route,book])=>'<li><p class="de" lang="de">'+exDe(de,forms)+'</p>'+(WB.lang==='en'?'':'<p class="wb-tr">'+esc(zh)+'</p>')+'<button class="wb-src" data-route="'+esc(route)+'">'+(WB.lang==='en'?'<i lang="de">'+esc(((BOOKS[route.split('~')[0]]||{}).meta||{}).title||book)+'</i>':'《'+esc(book)+'》')+' →</button></li>').join('')+'</ul>';
+  if(x.t) h+='<h4>'+wt('例句','Examples')+' <small>Tatoeba</small></h4><ul class="wb-ex">'+x.t.map(([de,en])=>'<li><p class="de" lang="de">'+exDe(de,forms)+'</p><p class="wb-tr" lang="en">'+esc(en)+'</p></li>').join('')+'</ul>';
+  if(x.l) h+='<h4>'+wt('真实语料','From real texts')+' <small>Leipzig</small></h4><ul class="wb-ex">'+x.l.map(de=>'<li><p class="de" lang="de">'+exDe(de,forms)+'</p></li>').join('')+'</ul>';
   return h?'<section class="wb-sec">'+h+'</section>':'';
 }
 function entryHtml(w,ents,x){
   const zh=DICT&&DICT[w.toLowerCase()];
-  let h='<header class="wb-head"><h2 lang="de">'+esc(w)+'</h2><button class="icon-btn" data-sw="'+esc(w)+'" aria-label="朗读" title="朗读">'+ICON.say+'</button></header>';
-  if(zh) h+='<p class="wb-zh"><small>本站释义</small>'+esc(zh[3])+(zh[4]?'<span>'+esc(zh[4])+'</span>':'')+'</p>';
+  let h='<header class="wb-head"><h2 lang="de">'+esc(w)+'</h2><button class="icon-btn" data-sw="'+esc(w)+'" aria-label="'+wt('朗读','Read aloud')+'" title="'+wt('朗读','Read aloud')+'">'+ICON.say+'</button></header>';
+  if(zh&&WB.lang!=='en') h+='<p class="wb-zh"><small>本站释义</small>'+esc(zh[3])+(zh[4]?'<span>'+esc(zh[4])+'</span>':'')+'</p>';
   ents.forEach(e=>{
-    h+='<section class="wb-ent"><div class="wb-meta"><b>'+esc(WBPOS[e.p]||e.p)+'</b>'+(e.g?'<span lang="de">'+e.g.split('').map(g=>ART[g]).join(' / ')+' '+esc(w)+'</span>':'')+(e.i?'<span class="wb-ipa">'+esc(e.i)+'</span>':'')+(e.a?'<button class="wb-audio" data-audio="'+esc(wbAudio(e.a))+'">真人发音</button>':'')+'</div>';
+    h+='<section class="wb-ent"><div class="wb-meta"><b>'+esc(posName(e.p))+'</b>'+(e.g?'<span lang="de">'+e.g.split('').map(g=>ART[g]).join(' / ')+' '+esc(w)+'</span>':'')+(e.i?'<span class="wb-ipa">'+esc(e.i)+'</span>':'')+(e.a?'<button class="wb-audio" data-audio="'+esc(wbAudio(e.a))+'">'+wt('真人发音','recording')+'</button>':'')+'</div>';
     h+='<ol class="wb-senses">'+e.s.map(([g,t,ex])=>'<li><span class="wb-g" lang="en">'+esc(g)+'</span>'+(t&&t.length?' <small>'+esc(wbTags(t))+'</small>':'')+
       (ex&&ex.length?'<ul class="wb-sx">'+ex.map(([d,tr])=>'<li><span lang="de">'+esc(d)+'</span>'+(tr?'<i lang="en">'+esc(tr)+'</i>':'')+'</li>').join(''):'')+(ex&&ex.length?'</ul>':'')+'</li>').join('')+'</ol>';
     h+=formsHtml(w,e);
-    if(e.et) h+='<details class="wb-more"><summary>词源</summary><p lang="en">'+esc(e.et)+'</p></details>';
+    if(e.et) h+='<details class="wb-more"><summary>'+wt('词源','Etymology')+'</summary><p lang="en">'+esc(e.et)+'</p></details>';
     h+='</section>';
   });
   h+=examplesHtml(w,x,ents);
-  h+='<p class="wb-cite">释义、变形与词源：英文维基词典（Wiktionary，CC BY-SA 4.0，经 kaikki.org 整理）。例句：Tatoeba（CC BY 2.0 FR）、莱比锡大学语料库（CC BY 4.0）。</p>';
+  h+='<p class="wb-cite">'+wt('释义、变形与词源：英文维基词典（Wiktionary，CC BY-SA 4.0，经 kaikki.org 整理）。例句：Tatoeba（CC BY 2.0 FR）、莱比锡大学语料库（CC BY 4.0）。',
+    'Definitions, forms and etymology: English Wiktionary (CC BY-SA 4.0, via kaikki.org). Examples: Tatoeba (CC BY 2.0 FR), Leipzig Corpora Collection (CC BY 4.0).')+'</p>';
   return h;
 }
 async function wbOpen(word){
   const seq=++WB.seq, box=$('#wbEntry');
-  $('#wbList').innerHTML=''; box.innerHTML='<p class="wb-hint">正在查……</p>';
+  $('#wbList').innerHTML=''; box.innerHTML='<p class="wb-hint">'+wt('正在查……','Looking up…')+'</p>';
   try{ await wbMeta(); }catch(e){ box.innerHTML=wbMissing(); return; }
   const fq=wfold(word), ql=word.toLowerCase();
-  let sh; try{ sh=await wbLoad(fq); }catch(e){ box.innerHTML='<p class="wb-hint">加载失败，请检查网络后重试。</p>'; return; }
+  let sh; try{ sh=await wbLoad(fq); }catch(e){ box.innerHTML='<p class="wb-hint">'+wt('加载失败，请检查网络后重试。','Could not load. Check the connection and try again.')+'</p>'; return; }
   if(seq!==WB.seq) return;
   let heads=[];
   for(const s of sh) for(const w in s.e) if(w===word || w.toLowerCase()===ql) heads.push([w,s.e[w],s.x[w]]);
   let enHits=null; try{ for(const s of await wbEnLoad(fq,false)) if(s.r[ql]) enHits=s.r[ql]; }catch(e){}
   if(seq!==WB.seq) return;
-  const enBlock=enHits?'<section class="wb-sec"><h3>英 → 德：<span lang="en">'+esc(word)+'</span></h3><div class="wb-list">'+enHits.map(enRow).join('')+'</div></section>':'';
-  if(!heads.length && enHits && !(sh.some(s=>s.f[ql]))){ box.innerHTML=enBlock+'<p class="wb-cite">英→德：英文维基词典的翻译表，以及德语词条英文释义的反查（CC BY-SA 4.0）。</p>'; return; }
+  const enBlock=enHits?'<section class="wb-sec"><h3>'+wt('英 → 德：','English → German: ')+'<span lang="en">'+esc(word)+'</span></h3><div class="wb-list">'+enHits.map(enRow).join('')+'</div></section>':'';
+  if(!heads.length && enHits && !(sh.some(s=>s.f[ql]))){ box.innerHTML=enBlock+'<p class="wb-cite">'+wt('英→德：英文维基词典的翻译表，以及德语词条英文释义的反查（CC BY-SA 4.0）。','English → German: the translation tables of English Wiktionary, plus the English definitions of the German entries read backwards (CC BY-SA 4.0).')+'</p>'; return; }
   if(!heads.length){
     const to=[]; for(const s of sh) for(const v of (s.f[ql]||[])){ const [w,how]=fHead(v); if(!to.some(t=>t[0]===w)) to.push([w,how]); }
     if(to.length===1){ navigate('wb/'+encodeURIComponent(to[0][0]),{replace:true}); return; }
-    box.innerHTML=to.length?'<p class="wb-hint">「'+esc(word)+'」是这些词的变形：</p><div class="wb-list">'+to.map(([w,how])=>'<button class="wb-row" data-route="wb/'+esc(encodeURIComponent(w))+'"><b lang="de">'+esc(w)+'</b><span>'+esc(fHow(how))+'</span></button>').join('')+'</div>'
-      :'<p class="wb-hint">词典里没有「'+esc(word)+'」。</p>';
+    box.innerHTML=to.length?'<p class="wb-hint">'+wt('「'+esc(word)+'」是这些词的变形：','“'+esc(word)+'” is a form of:')+'</p><div class="wb-list">'+to.map(([w,how])=>'<button class="wb-row" data-route="wb/'+esc(encodeURIComponent(w))+'"><b lang="de">'+esc(w)+'</b><span>'+esc(fHow(how))+'</span></button>').join('')+'</div>'
+      :'<p class="wb-hint">'+wt('词典里没有「'+esc(word)+'」。','“'+esc(word)+'” is not in the dictionary.')+'</p>';
     return;
   }
   // the exact spelling wins (schön the adjective, not Schön the surname); other capitalisations become "see also"
   const exact=heads.filter(h=>h[0]===word), main=exact.length?exact:heads, other=exact.length?heads.filter(h=>h[0]!==word):[];
   box.innerHTML=main.map(([w,e,x])=>entryHtml(w,e,x)).join('<hr class="wb-hr">')+
-    (other.length?'<p class="wb-also">另见 '+other.map(([w,e])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button> <small>'+esc(WBPOS[e[0].p]||e[0].p)+'</small>').join('、')+'</p>':'');
+    (other.length?'<p class="wb-also">'+wt('另见 ','See also ')+other.map(([w,e])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button> <small>'+esc(posName(e[0].p))+'</small>').join(wt('、',', '))+'</p>':'');
   // which other headwords this spelling is also a form of
   const also=[]; for(const s of sh) for(const v of (s.f[ql]||[])){ const [w,how]=fHead(v); if(how!=='alt' && !heads.some(h=>h[0]===w) && !also.some(a=>a[0]===w)) also.push([w,how]); }
-  if(enHits) box.insertAdjacentHTML('afterbegin','<p class="wb-also">作为英语词：<span lang="en">'+esc(word)+'</span> → '+enHits.slice(0,5).map(([w])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>').join('、')+'</p>');
-  if(also.length) box.insertAdjacentHTML('afterbegin','<p class="wb-also">「'+esc(word)+'」也是 '+also.map(([w,how])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>'+(how?' <small>'+fHow(how)+'</small>':'')).join('、')+' 的变形</p>');
+  if(enHits) box.insertAdjacentHTML('afterbegin','<p class="wb-also">'+wt('作为英语词：','As an English word: ')+'<span lang="en">'+esc(word)+'</span> → '+enHits.slice(0,5).map(([w])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>').join(wt('、',', '))+'</p>');
+  if(also.length) box.insertAdjacentHTML('afterbegin','<p class="wb-also">'+wt('「'+esc(word)+'」也是 ','“'+esc(word)+'” is also a form of ')+also.map(([w,how])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>'+(how?' <small>'+fHow(how)+'</small>':'')).join(wt('、',', '))+wt(' 的变形','')+'</p>');
 }
-function wbMissing(){ return '<p class="wb-hint">词典数据还没有生成（docs/wb/meta.json 不存在）。</p>'; }
+function wbMissing(){ return '<p class="wb-hint">'+wt('词典数据还没有生成（docs/wb/meta.json 不存在）。','The dictionary data has not been built yet (no docs/wb/meta.json).')+'</p>'; }
 
 /* ---- offline: fetch every shard once; the service worker caches versioned files for good ---- */
 async function wbInfo(){
   const el=$('#wbInfo'); let m; try{ m=await wbMeta(); }catch(e){ el.innerHTML=''; return; }
   const tot=m.gz||Object.values(m.keys).reduce((a,b)=>a+b,0), full=wbStore.get('full','')===m.v;
-  el.innerHTML='<span>收录 '+m.n.heads.toLocaleString()+' 个词头 · '+m.n.forms.toLocaleString()+' 个变形'+(m.n.english?' · 可用 '+m.n.english.toLocaleString()+' 个英语词反查':'')+'</span>'+
-    (full?'<span>已下载，可离线使用</span>':'<button class="wb-dl" id="wbDl">下载完整词典（约 '+sizeMB(tot)+'），离线也能查</button>');
+  el.innerHTML='<span>'+wt('收录 '+m.n.heads.toLocaleString()+' 个词头 · '+m.n.forms.toLocaleString()+' 个变形'+(m.n.english?' · 可用 '+m.n.english.toLocaleString()+' 个英语词反查':''),
+      m.n.heads.toLocaleString('en')+' headwords · '+m.n.forms.toLocaleString('en')+' word forms'+(m.n.english?' · '+m.n.english.toLocaleString('en')+' English words to look up':''))+'</span>'+
+    (full?'<span>'+wt('已下载，可离线使用','Downloaded: works offline')+'</span>':'<button class="wb-dl" id="wbDl">'+wt('下载完整词典（约 '+sizeMB(tot)+'），离线也能查','Download the whole dictionary (about '+sizeMB(tot)+') to use it offline')+'</button>');
 }
 async function wbDownload(btn){
   const m=await wbMeta(), ks=WB.keys.concat(WB.enKeys.map(k=>'en/'+k)); let done=0, fail=0, i=0;
   if(navigator.storage&&navigator.storage.persist) try{ await navigator.storage.persist(); }catch(e){}
   btn.disabled=true;
-  const step=()=>{ btn.textContent='正在下载 '+done+' / '+ks.length+(fail?'（失败 '+fail+'）':'')+'……'; };
+  const step=()=>{ btn.textContent=wt('正在下载 ','Downloading ')+done+' / '+ks.length+(fail?wt('（失败 '+fail+'）',' ('+fail+' failed)'):'')+'…'; };
   step();
   const worker=async()=>{ while(i<ks.length){ const k=ks[i++]; try{ const r=await fetch('wb/'+k+'.json?v='+m.v); if(!r.ok) throw 0; await r.arrayBuffer(); }catch(e){ fail++; } done++; step(); } };
   await Promise.all([worker(),worker(),worker(),worker()]);
-  if(!fail){ wbStore.set('full',m.v); toast('词典已下载，离线也能查'); }
-  else toast('有 '+fail+' 个分片没下载成功，再点一次会接着下');
+  if(!fail){ wbStore.set('full',m.v); toast(wt('词典已下载，离线也能查','Dictionary downloaded: it now works offline')); }
+  else toast(wt('有 '+fail+' 个分片没下载成功，再点一次会接着下',fail+' parts failed; tap again to continue'));
   wbInfo();
 }
+// the page's own fixed texts, in the chosen language
+function wbChrome(){
+  const v=$('#v-wb'); v.setAttribute('lang', WB.lang==='en'?'en':'zh-CN');
+  $('#wbTitle').textContent=wt('德英词典','German–English Dictionary');
+  $('#wbQ').placeholder=wt('查德语词（原形或任何变形，如 sah、Häuser），也可以输入英语词反查','A German word in any form (sah, Häuser …) or an English word');
+  $('#wbQ').setAttribute('aria-label',wt('查德语词','Look up a word'));
+  $$('[data-wblang]').forEach(b=>{ b.textContent=b.dataset.wblang==='en'?'English':'中文'; b.setAttribute('aria-pressed', b.dataset.wblang===WB.lang); });
+}
 function wbShow(word){
-  wbInfo();
+  wbChrome(); wbInfo();
   const inp=$('#wbQ');
   if(word){ inp.value=word; wbOpen(word); }
   else { $('#wbEntry').innerHTML=''; if(inp.value) wbSearch(inp.value); setTimeout(()=>inp.focus({preventScroll:true}),0); }
@@ -1816,8 +1838,9 @@ let wbT=0;
 $('#wbQ').addEventListener('input',e=>{ clearTimeout(wbT); const v=e.target.value; $('#wbEntry').innerHTML=''; wbT=setTimeout(()=>wbSearch(v),120); });
 $('#wbQ').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const v=e.target.value.trim(); if(v) navigate('wb/'+encodeURIComponent(v)); } });
 $('#v-wb').addEventListener('click',e=>{
+  const lb=e.target.closest('[data-wblang]'); if(lb){ WB.lang=lb.dataset.wblang; wbStore.set('lang',WB.lang); wbShow(parse(location.hash.slice(1)||'wb').w||''); return; }
   const b=e.target.closest('.wbw'); if(b){ navigate('wb/'+encodeURIComponent(b.textContent)); return; }
-  const a=e.target.closest('[data-audio]'); if(a){ try{ new Audio(a.dataset.audio).play().catch(()=>toast('离线时听不了真人发音')); }catch(x){} return; }
+  const a=e.target.closest('[data-audio]'); if(a){ try{ new Audio(a.dataset.audio).play().catch(()=>toast(wt('离线时听不了真人发音','Recordings need a connection'))); }catch(x){} return; }
   if(e.target.closest('#wbDl')) wbDownload(e.target.closest('#wbDl'));
 });
 
