@@ -626,7 +626,8 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 .m-nav-end{margin:36px 0 0;padding-top:16px;border-top:1px solid var(--rule);max-width:var(--measure)}
 .m-chsel{flex:1 1 160px;min-width:0;max-width:320px;border:1px solid var(--rule-2);border-radius:6px;background:var(--paper);color:var(--ink);padding:7px 8px;font:14px var(--f-ui)}
 .m-text{max-width:var(--measure)}
-.m-p{font:400 calc(1.2rem * var(--scale))/1.85 var(--f-de);margin:0 0 1.1em;overflow-wrap:break-word;hyphens:manual}
+.m-p{font:400 calc(1.2rem * var(--scale))/1.8 var(--f-de);margin:0 0 .9em;overflow-wrap:break-word;hyphens:manual}
+@media (max-width:560px){.m-p{font-size:calc(1.12rem * var(--scale));line-height:1.72;margin-bottom:.75em}}
 .m-s{border-radius:2px}
 .m-s.playing{background:var(--accent-soft)}
 .m-ent{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule)}
@@ -1997,9 +1998,12 @@ async function epubToText(buf, fallbackTitle){
     const r=htmlToChapters(html,'');
     r.chapters.forEach(c=>{ if(c.paras.length) chapters.push({title:c.title||r.title||'', paras:c.paras}); });
   }
-  // tiny front-matter pieces (title page, copyright) are merged into their neighbour
-  const merged=[]; chapters.forEach(c=>{ const words=c.paras.join(' ').split(/\s+/).length; const last=merged[merged.length-1];
-    if(last && words<60 && !c.title) last.paras.push(...c.paras); else merged.push(c); });
+  // front matter (title page, copyright page) is a few short pieces before the first real chapter: left out;
+  // a short untitled piece later on belongs to the chapter before it
+  const wc=c=>c.paras.join(' ').split(/\s+/).length;
+  while(chapters.length>1 && wc(chapters[0])<120 && chapters.slice(1).some(c=>wc(c)>=120)) chapters.shift();
+  const merged=[]; chapters.forEach(c=>{ const last=merged[merged.length-1];
+    if(last && wc(c)<60 && !c.title) last.paras.push(...c.paras); else merged.push(c); });
   merged.forEach((c,i)=>{ if(!c.title) c.title=(i+1)+''; });
   if(!merged.length) throw new Error('EPUB 里没有读到正文');
   return {title, author, chapters:merged};
@@ -2033,6 +2037,8 @@ async function wbFind(word){
   const sh=await wbLoad(fq); let heads=[];
   for(const s of sh) for(const w in s.e) if(w===word || w.toLowerCase()===ql) heads.push([w,s.e[w],'']);
   const exact=heads.filter(h=>h[0]===word); if(exact.length) heads=exact;
+  // Grenze in a text is the noun; that "grenze" is also a form of grenzen does not need saying
+  if(exact.length && /^[A-ZÄÖÜ]/.test(word) && exact.some(h=>h[1].some(e=>e.p==='noun'))) return heads;
   const to=[]; for(const s of sh) for(const v of (s.f[ql]||[])){ const [w,how]=fHead(v); if(how!=='alt'||!heads.length) if(!to.includes(w) && !heads.some(h=>h[0]===w)) to.push(w); }
   for(const w of to.slice(0,3)){ const s2=await wbLoad(wfold(w)); for(const s of s2) if(s.e[w]) heads.push([w,s.e[w],word]); }
   return heads;
@@ -2077,6 +2083,8 @@ async function mineImport(data){
 }
 
 /* ---- the reading page ---- */
+// a chapter heading that is only a number (1, 12, IV) reads as 第 n 章
+const chName=(c,i)=>{ const t=(c.title||'').trim(); return !t||/^([0-9]+|[IVXLC]+)\.?$/.test(t)?'第 '+(i+1)+' 章':t; };
 async function mineOpen(id, ch){
   let t=MINE.cur&&MINE.cur.id===id?MINE.cur:null;
   if(!t){ try{ t=await mineGet(id); }catch(e){} }
@@ -2087,13 +2095,13 @@ async function mineOpen(id, ch){
   const c=ch==null?Math.min(pos.c||0,t.chapters.length-1):Math.max(0,Math.min(ch,t.chapters.length-1));
   MINE.ch=c; const chap=t.chapters[c];
   let si=0; MINE.list=[];
-  const paras=chap.paras.map((p,pi)=>'<p class="m-p" id="mp-'+pi+'" lang="de">'+sentencesOf(p).map(s=>{ const sid='ms-'+si; MINE.list.push({id:sid, lab:(t.chapters.length>1?(chap.title||('第 '+(c+1)+' 章')):t.title), de:s, zh:''}); si++;
+  const paras=chap.paras.map((p,pi)=>'<p class="m-p" id="mp-'+pi+'" lang="de">'+sentencesOf(p).map(s=>{ const sid='ms-'+si; MINE.list.push({id:sid, lab:(t.chapters.length>1?chName(chap,c):t.title), de:s, zh:''}); si++;
     return '<span class="m-s" id="'+sid+'" data-si="'+(si-1)+'">'+wordsHtml(s)+'</span>'; }).join(' ')+'</p>').join('');
   const nav=t.chapters.length>1?'<div class="m-nav"><button class="btn" data-mch="'+(c-1)+'"'+(c?'':' disabled')+'>← 上一章</button>'+
-    '<select class="m-chsel" aria-label="章节">'+t.chapters.map((x,i)=>'<option value="'+i+'"'+(i===c?' selected':'')+'>'+esc((i+1)+'. '+(x.title||'').slice(0,50))+'</option>').join('')+'</select>'+
+    '<select class="m-chsel" aria-label="章节">'+t.chapters.map((x,i)=>'<option value="'+i+'"'+(i===c?' selected':'')+'>'+esc(chName(x,i)===x.title?(i+1)+'. '+x.title.slice(0,50):chName(x,i))+'</option>').join('')+'</select>'+
     '<button class="btn" data-mch="'+(c+1)+'"'+(c<t.chapters.length-1?'':' disabled')+'>下一章 →</button></div>':'';
   box.innerHTML='<header class="m-head"><div class="eyebrow">我的文本'+(t.author?' · '+esc(t.author):'')+'</div><h2 lang="de">'+esc(t.title)+'</h2>'+
-    (t.chapters.length>1?'<p class="m-chtitle" lang="de">'+esc(chap.title||'')+'</p>':'')+
+    (t.chapters.length>1?'<p class="m-chtitle">'+esc(chName(chap,c))+'</p>':'')+
     '<div class="m-tools"><button class="tg play" id="mPlay">'+PICON.play+'连续朗读</button><span class="m-hint">点任意一个词查词典</span></div></header>'+
     '<div class="m-text">'+paras+'</div>'+nav.replace('m-nav','m-nav m-nav-end');
   if(nav) box.querySelector('.m-head').insertAdjacentHTML('beforeend',nav);
