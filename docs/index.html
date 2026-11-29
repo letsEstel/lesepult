@@ -598,6 +598,45 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 .wb-lang{display:flex;gap:2px;flex:none;margin-bottom:6px}
 .wb-lang button{border:1px solid transparent;background:none;border-radius:5px;padding:3px 9px;font:13px var(--f-ui);color:var(--ink-3);cursor:pointer}
 .wb-lang button[aria-pressed="true"]{color:var(--ink);border-color:var(--rule-2)}
+
+/* ---- 我的文本 ---- */
+.mine-wrap{max-width:calc(var(--measure) + 64px);padding-bottom:96px}
+.m-import{display:grid;gap:10px;margin:6px 0 8px;max-width:var(--measure)}
+.m-file{justify-self:start;cursor:pointer}
+.m-formats{font-size:12.5px;color:var(--ink-3)}
+.m-paste{width:100%;border:1px solid var(--rule-2);border-radius:6px;background:var(--paper);color:var(--ink);padding:10px 12px;font:15px/1.7 var(--f-de);resize:vertical}
+.m-paste:focus{outline:none;border-color:var(--accent)}
+.m-row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.m-title{flex:1 1 200px;font-size:15px}
+.m-row,.m-sv{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule)}
+.m-open{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;padding:12px 0}
+.m-open b{font:600 16.5px/1.4 var(--f-de)}
+.m-open span{font-size:12.5px;color:var(--ink-3)}
+.m-open:hover b{color:var(--accent)}
+.m-sv .wb-row{flex:1;border:0}
+.m-sv .wb-row small{font-weight:400;color:var(--ink-3)}
+.m-del{border:0;background:none;color:var(--ink-3);font:12.5px var(--f-ui);cursor:pointer;padding:6px 0}
+.m-del:hover{color:var(--ink)}
+.m-head{padding:36px 0 8px;max-width:var(--measure);border-bottom:1px solid var(--rule);margin-bottom:22px}
+.m-head h2{font:600 clamp(24px,3.4vw,30px)/1.3 var(--f-de);margin:6px 0 4px}
+.m-chtitle{font:italic 17px var(--f-de);color:var(--ink-2);margin:0 0 6px}
+.m-tools{display:flex;align-items:center;gap:12px;margin:12px 0 6px;flex-wrap:wrap}
+.m-hint{font-size:12.5px;color:var(--ink-3)}
+.m-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+.m-nav-end{margin:36px 0 0;padding-top:16px;border-top:1px solid var(--rule);max-width:var(--measure)}
+.m-chsel{flex:1 1 160px;min-width:0;max-width:320px;border:1px solid var(--rule-2);border-radius:6px;background:var(--paper);color:var(--ink);padding:7px 8px;font:14px var(--f-ui)}
+.m-text{max-width:var(--measure)}
+.m-p{font:400 calc(1.2rem * var(--scale))/1.85 var(--f-de);margin:0 0 1.1em;overflow-wrap:break-word;hyphens:manual}
+.m-s{border-radius:2px}
+.m-s.playing{background:var(--accent-soft)}
+.m-ent{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule)}
+.m-ent .wb-meta small{font-size:12px;color:var(--ink-3)}
+.m-ent .wb-senses{margin-top:6px}
+.m-ent .wb-senses>li{font-size:15px;margin:.2em 0}
+.m-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.m-acts .btn{padding:6px 12px;font-size:13px}
+#msheet .sl-top{align-items:center}
+#msheet .sheet-x{display:grid}
 :root{--f-de:"Literata",Georgia,"Times New Roman",serif;--f-frak:"UnifrakturMaguntia","Literata",Georgia,serif;--f-zh:"Noto Serif SC","Songti SC","STSong","SimSun",serif}
 </style>
 </head>
@@ -636,6 +675,7 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
     <div id="libCont"></div>
     <h2 class="shelf-h"><span>先打基础</span><small>所有书通用</small></h2>
     <div class="course-row" id="courseShelf"></div>
+    <button class="basics-link" data-route="mine"><span><b>我的文本</b>：导入任意德语文章或电子书，点词查词典、连续朗读</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <h2 class="shelf-h"><span>书架</span><small id="shelfCount"></small></h2>
     <div class="shelf" id="shelf"></div>
   </div>
@@ -719,6 +759,27 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
   </div>
 </section>
 
+<!-- MY TEXTS: anything the reader imports, kept in this browser -->
+<section id="v-mine" class="view" hidden data-nolink>
+  <div class="wrap mine-wrap">
+    <div id="mineHome">
+      <div class="sec-head"><div class="eyebrow">我的文本</div><h2>导入任意德语文本</h2>
+        <p>文章、网页、电子书都可以：每个词都能点开查德英词典，也能连续朗读。导入的内容只保存在这个浏览器里，不会上传。</p></div>
+      <div class="m-import">
+        <label class="btn pri m-file">选择文件<input type="file" id="mineFile" accept=".txt,.text,.md,.markdown,.html,.htm,.xhtml,.epub" hidden></label>
+        <span class="m-formats" id="mineFormats"></span>
+        <textarea id="minePaste" class="m-paste" rows="5" placeholder="或者把德语文字粘贴在这里" lang="de" spellcheck="false"></textarea>
+        <div class="m-row2"><input id="mineTitle" class="search m-title" placeholder="标题（可不填）"><button class="btn" id="mineGo">导入粘贴的文字</button></div>
+        <p class="wb-hint" id="mineMsg" role="status"></p>
+      </div>
+      <h2 class="shelf-h"><span>已导入</span></h2>
+      <div id="mineList"></div>
+      <div id="mineSaved"></div>
+    </div>
+    <article id="mineRead" hidden></article>
+  </div>
+</section>
+
 <!-- DICTIONARY -->
 <section id="v-wb" class="view" hidden data-nolink>
   <div class="wrap wb-wrap">
@@ -733,6 +794,7 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 </main>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="词语释义"><div class="grab"></div><div class="slip" id="slipMob"></div></div>
+<div class="sheet" id="msheet" role="dialog" aria-label="查词" aria-hidden="true" data-nolink><div class="grab"></div><div class="slip"></div></div>
 <div class="player" id="player" hidden role="region" aria-label="全文朗读">
   <div class="pl-info"><span class="pl-lab" id="plLab"></span><span class="pl-zh" id="plZh"></span></div>
   <div class="pl-btns">
@@ -1321,21 +1383,23 @@ function chunksOf(t){
   while(t.length-base>220){ const seg=t.slice(base,base+220); let cut=Math.max(seg.lastIndexOf(', '),seg.lastIndexOf('; '),seg.lastIndexOf(': ')); if(cut<60) cut=seg.lastIndexOf(' '); if(cut<1) cut=219; out.push({t:t.slice(base,base+cut+1),base}); base+=cut+1; }
   out.push({t:t.slice(base),base}); return out.filter(c=>c.t.trim());
 }
+// what the player reads: a list of {id: element id, lab, de: plain German, zh} — a book's sentences, or an imported text's
+function bookList(){ return C.SENTS.map(x=>({id:'s-'+x.id, lab:'§ '+x.label, de:plain(x.s.de), zh:x.s.zh})); }
 function plUi(){
-  const x=C&&C.SENTS[PL.i]; if(!x) return;
-  $('#plLab').textContent='§ '+x.label+' · '+(PL.i+1)+' / '+C.SENTS.length;
-  $('#plZh').textContent=x.s.zh; $('#plZh').hidden=!PL.zh; $('#plZhBtn').setAttribute('aria-pressed',PL.zh);
+  const x=PL.list&&PL.list[PL.i]; if(!x) return;
+  $('#plLab').textContent=x.lab+' · '+(PL.i+1)+' / '+PL.list.length;
+  $('#plZh').textContent=x.zh||''; $('#plZh').hidden=!PL.zh||!x.zh; $('#plZhBtn').hidden=!PL.list.some(y=>y.zh); $('#plZhBtn').setAttribute('aria-pressed',PL.zh);
   $('#plMain').innerHTML=PL.paused?PICON.play:PICON.pause; $('#plMain').setAttribute('aria-label',PL.paused?'继续':'暂停');
   $('#plRate').textContent=PL.rate+'×';
-  if('mediaSession' in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:'§ '+x.label, artist:C.meta.author||'', album:C.meta.title}); navigator.mediaSession.playbackState=PL.paused?'paused':'playing'; }catch(e){} }
+  if('mediaSession' in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:x.lab, artist:PL.author||'', album:PL.title||''}); navigator.mediaSession.playbackState=PL.paused?'paused':'playing'; }catch(e){} }
 }
 function plMark(){
-  $$('.sent.playing').forEach(a=>a.classList.remove('playing')); $$('.w.speaking').forEach(w=>w.classList.remove('speaking'));
-  const x=C.SENTS[PL.i], art=document.getElementById('s-'+x.id); if(!art) return;
+  $$('.sent.playing,.m-s.playing').forEach(a=>a.classList.remove('playing')); $$('.w.speaking').forEach(w=>w.classList.remove('speaking'));
+  const x=PL.list[PL.i], art=document.getElementById(x.id); if(!art) return;
   art.classList.add('playing');
-  const r=art.getBoundingClientRect(), top=$('.read-tools').getBoundingClientRect().bottom;
-  if(r.top<top || r.top>innerHeight*.55) scrollBelowTools(art,true);
-  const t=plain(x.s.de); let at=0; PL.words=[...art.querySelectorAll('.de .w')].map(w=>{ const k=t.indexOf(w.dataset.w,at); if(k>=0) at=k+w.dataset.w.length; return {w,k}; }).filter(o=>o.k>=0);
+  const tools=[...$$('.read-tools'),$('.top')].find(el=>el&&el.offsetParent!==null), r=art.getBoundingClientRect(), top=tools?tools.getBoundingClientRect().bottom:0;
+  if(r.top<top || r.top>innerHeight*.55){ if(PL.src==='book') scrollBelowTools(art,true); else window.scrollTo({top:Math.max(0,scrollY+r.top-top-24)}); }
+  const t=x.de; let at=0; PL.words=[...art.querySelectorAll(PL.src==='book'?'.de .w':'.w')].map(w=>{ const k=t.indexOf(w.dataset.w,at); if(k>=0) at=k+w.dataset.w.length; return {w,k}; }).filter(o=>o.k>=0);
 }
 function plWord(idx){
   let hit=null; for(const o of PL.words){ if(o.k<=idx) hit=o; else break; }
@@ -1344,30 +1408,34 @@ function plWord(idx){
 function plSpeak(ci){
   const tok=++PL.token; try{ speechSynthesis.cancel(); }catch(e){}
   const ch=PL.chunks[ci]; PL.ci=ci;
-  if(!ch){ if(PL.i<C.SENTS.length-1){ setTimeout(()=>{ if(tok===PL.token&&PL.on&&!PL.paused){ PL.i++; plSentence(); } },380); } else plStop(C.ch?'本章读完了':'全文读完了'); return; }
+  if(!ch){ if(PL.i<PL.list.length-1){ setTimeout(()=>{ if(tok===PL.token&&PL.on&&!PL.paused){ PL.i++; plSentence(); } },380); } else { const f=PL.onEnd; plStop(PL.endMsg); if(f) f(); } return; }
   const {tts,v}=germanVoice(), u=new SpeechSynthesisUtterance(ch.t); u.lang=tts; if(v) u.voice=v; u.rate=PL.rate;
   u.onboundary=e=>{ if(tok===PL.token && e.name!=='sentence') plWord(ch.base+e.charIndex); };
   u.onend=()=>{ if(tok===PL.token && PL.on && !PL.paused) plSpeak(ci+1); };
   u.onerror=e=>{ if(tok===PL.token && !/interrupted|canceled/.test(e.error||'')) plStop('朗读中断：'+(e.error||'')); };
   speechSynthesis.speak(u);
 }
-function plSentence(){ PL.chunks=chunksOf(plain(C.SENTS[PL.i].s.de)); plMark(); plUi(); plSpeak(0); }
-function plStart(i){
+function plSentence(){ PL.chunks=chunksOf(PL.list[PL.i].de); plMark(); plUi(); plSpeak(0); }
+// plStart(i) reads the current book; plStart(i, {list, title, author, endMsg, onEnd}) reads anything else
+function plStart(i, src){
   if(!canSpeak){ toast('这个浏览器不支持朗读'); return; }
   if(!germanVoice().v && voices.length) toast('没有找到德语语音，可在系统设置里添加；先用默认语音朗读');
-  PL.on=true; PL.paused=false; PL.i=i; $('#player').hidden=false; document.body.classList.add('playing');
+  if(src){ PL.src='mine'; PL.list=src.list; PL.title=src.title; PL.author=src.author||''; PL.endMsg=src.endMsg||'读完了'; PL.onEnd=src.onEnd||null; }
+  else { PL.src='book'; PL.list=bookList(); PL.title=C.meta.title; PL.author=C.meta.author||''; PL.endMsg=C.ch?'本章读完了':'全文读完了'; PL.onEnd=null; }
+  if(!PL.list.length) return;
+  PL.on=true; PL.paused=false; PL.i=Math.min(i,PL.list.length-1); $('#player').hidden=false; document.body.classList.add('playing');
   try{ if(navigator.wakeLock && !PL.lock) navigator.wakeLock.request('screen').then(l=>PL.lock=l).catch(()=>{}); }catch(e){}
   plSentence();
 }
 function plStop(msg){
   if(!PL.on) return; PL.on=false; PL.paused=false; PL.token++; try{ speechSynthesis.cancel(); }catch(e){}
   $('#player').hidden=true; document.body.classList.remove('playing');
-  $$('.sent.playing').forEach(a=>a.classList.remove('playing')); $$('.w.speaking').forEach(w=>w.classList.remove('speaking'));
+  $$('.sent.playing,.m-s.playing').forEach(a=>a.classList.remove('playing')); $$('.w.speaking').forEach(w=>w.classList.remove('speaking'));
   try{ PL.lock&&PL.lock.release(); }catch(e){} PL.lock=null;
   if(msg) toast(msg);
 }
 function plToggle(){ if(!PL.on) return; PL.paused=!PL.paused; if(PL.paused){ PL.token++; try{ speechSynthesis.cancel(); }catch(e){} plUi(); } else { plUi(); plSpeak(PL.ci); } }
-function plGo(d){ if(!PL.on) return; const n=PL.i+d; if(n<0||n>=C.SENTS.length) return; PL.i=n; PL.paused=false; plSentence(); }
+function plGo(d){ if(!PL.on) return; const n=PL.i+d; if(n<0||n>=PL.list.length) return; PL.i=n; PL.paused=false; plSentence(); }
 function firstVisibleSent(){ const top=$('.read-tools').getBoundingClientRect().bottom; const arts=$$('#text .sent'); const a=arts.find(a=>a.getBoundingClientRect().bottom>top+40)||arts[0]; return a?C.SENTS.findIndex(x=>'s-'+x.id===a.id):0; }
 $('#tgPlay').onclick=()=>plStart(Math.max(0,firstVisibleSent()));
 $('#plMain').onclick=plToggle; $('#plPrev').onclick=()=>plGo(-1); $('#plNext').onclick=()=>plGo(1); $('#plX').onclick=()=>plStop();
@@ -1391,14 +1459,15 @@ const NAV={stack:[], cur:null, shown:null, hist:true, sheetEntry:false, popSeen:
 const viewY={};
 function parse(t){
   if(!t||t==='lib') return {ctx:null, sub:'lib'};
+  if(t==='mine'||t.startsWith('mine/')){ const a=t.split('/'); return {ctx:null, sub:'mine', id:a[1]||'', ch:a[2]!=null&&a[2]!==''&&!isNaN(+a[2])?+a[2]:null}; }
   if(t==='wb'||t.startsWith('wb/')){ let w=''; try{ w=decodeURIComponent(t.slice(3)); }catch(e){ w=t.slice(3); } return {ctx:null, sub:'wb', w}; }
   const i=t.indexOf('~');
   if(i<0) return /^(home|intro|read|vocab|saved|s-\d+-\d+|intro-\d+)$/.test(t)?{ctx:LIB.default, sub:t}:null;   // links from the single-book version
   return {ctx:t.slice(0,i), sub:t.slice(i+1)};
 }
-const canon=t=>{ const r=parse(t); if(r&&r.sub==='wb') return r.w?'wb/'+encodeURIComponent(r.w):'wb'; return !r?'lib':(r.ctx?r.ctx+'~'+r.sub:'lib'); };
+const canon=t=>{ const r=parse(t); if(r&&r.sub==='mine') return 'mine'+(r.id?'/'+r.id+(r.ch!=null?'/'+r.ch:''):''); if(r&&r.sub==='wb') return r.w?'wb/'+encodeURIComponent(r.w):'wb'; return !r?'lib':(r.ctx?r.ctx+'~'+r.sub:'lib'); };
 function validRoute(t){
-  const r=parse(t); if(!r) return false; if(r.sub==='lib'||r.sub==='wb') return true;
+  const r=parse(t); if(!r) return false; if(r.sub==='lib'||r.sub==='wb'||r.sub==='mine') return true;
   if(!usable(r.ctx)) return false;
   const isCourse=!!COURSES[r.ctx];
   if(isCourse) { if(r.sub==='intro') return true; const m=/^intro-(\d+)$/.exec(r.sub); return !!m && +m[1]>=1 && +m[1]<=(COURSES[r.ctx].lessons||[]).length; }
@@ -1412,10 +1481,10 @@ function validRoute(t){
   return false;
 }
 const viewOfSub=s=>/^(s|ch)-/.test(s)?'read':/^intro-/.test(s)?'intro':s==='toc'?'home':s;
-const viewKey=t=>{ const r=parse(t); if(r.sub==='wb') return canon(t); return r.ctx?r.ctx+'~'+viewOfSub(r.sub):'lib'; };
+const viewKey=t=>{ const r=parse(t); if(r.sub==='wb'||r.sub==='mine') return canon(t); return r.ctx?r.ctx+'~'+viewOfSub(r.sub):'lib'; };
 function ctxTitle(id){ const m=BOOKS[id]?BOOKS[id].meta:COURSES[id].meta; return m.short||m.title; }
 function routeLabel(t){
-  const r=parse(t); if(r.sub==='lib') return '书架'; if(r.sub==='wb') return r.w?r.w:'词典';
+  const r=parse(t); if(r.sub==='lib') return '书架'; if(r.sub==='wb') return r.w?r.w:'词典'; if(r.sub==='mine') return r.id&&MINE.cur&&MINE.cur.id===r.id?MINE.cur.title:'我的文本';
   let lab=/^s-/.test(r.sub)?'§ '+sidLabel(COURSES[r.ctx]?COURSES[r.ctx].meta.lexiconFrom:r.ctx, r.sub.slice(2))
          :/^ch-/.test(r.sub)?'第 '+((chOf(r.ctx,r.sub.slice(3))||{}).n||'')+' 章'
          :r.sub==='toc'?'目录'
@@ -1424,8 +1493,9 @@ function routeLabel(t){
   return lab;
 }
 function showView(v){
-  if(v!=='read' && typeof PL!=='undefined') plStop();
-  ['lib',...SUBS,'wb'].forEach(x=>{ $('#v-'+x).hidden = x!==v; });
+  if(typeof PL!=='undefined' && PL.on && !((v==='read'&&PL.src==='book')||(v==='mine'&&PL.src==='mine'))) plStop();
+  if(v!=='mine' && typeof mineSheet==='function') mineSheet(false);
+  ['lib',...SUBS,'wb','mine'].forEach(x=>{ $('#v-'+x).hidden = x!==v; });
   $('#wbBtn').setAttribute('aria-current', v==='wb'?'page':'false');
   $$('.tab').forEach(b=>b.setAttribute('aria-selected', b.dataset.go===v));
   if(v==='vocab') renderVocab(); if(v==='saved') renderSaved(); if(v==='lib') renderLibrary();
@@ -1434,7 +1504,7 @@ function showView(v){
 let renderSeq=0;
 async function render(t, y){
   const seq=++renderSeq;
-  const r=parse(t), v=r.ctx?viewOfSub(r.sub):(r.sub==='wb'?'wb':'lib');
+  const r=parse(t), v=r.ctx?viewOfSub(r.sub):(r.sub==='wb'||r.sub==='mine'?r.sub:'lib');
   let cid=null;
   if(r.ctx && isCh(r.ctx)){
     const m=/^ch-([a-z0-9]+)$/.exec(r.sub)||/^s-([a-z0-9]+)-\d+-\d+$/.exec(r.sub);
@@ -1455,6 +1525,7 @@ async function render(t, y){
   } else leaveCtx();
   showView(v); NAV.shown=key;
   if(v==='wb') wbShow(r.w);
+  if(v==='mine') mineShow(r);
   const run=()=>{
     if(y!=null) window.scrollTo(0,y);
     else if(/^s-/.test(r.sub)) jump(r.sub.slice(2), same);
@@ -1523,7 +1594,7 @@ document.addEventListener('click',e=>{
   const rp=e.target.closest('[data-report]');
   if(rp){ e.preventDefault(); const k=rp.dataset.report; if(k==='page'){ const a=document.createElement('a'); a.href='https://github.com/'+LIB.site.repo+'#'+encodeURIComponent('发现错误怎么办'); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); } else fbOpen(k, rp); return; }
   const sb=e.target.closest('[data-slipback]'); if(sb){ const pv=SLIP.hist.pop(); if(pv) openWord(pv.r,pv.surface,pv.sid,null,null); return; }
-  const w=e.target.closest('.w');
+  const w=e.target.closest('.w:not(.mw)');   // words of imported texts (.mw) have their own card
   if(w){ const r=resolve(w.dataset.w,w.dataset.k); openWord(r,w.dataset.w,w.dataset.s,w); return; }
   const sw=e.target.closest('[data-sw]'); if(sw){ say(sw.dataset.sw); return; }
   const sx=e.target.closest('[data-sayx]'); if(sx){ say(sx.dataset.sayx); return; }
@@ -1843,6 +1914,251 @@ $('#v-wb').addEventListener('click',e=>{
   const a=e.target.closest('[data-audio]'); if(a){ try{ new Audio(a.dataset.audio).play().catch(()=>toast(wt('离线时听不了真人发音','Recordings need a connection'))); }catch(x){} return; }
   if(e.target.closest('#wbDl')) wbDownload(e.target.closest('#wbDl'));
 });
+
+/* ---------- 我的文本: read any German text with the dictionary ----------
+   Texts the reader imports (pasted, .txt, .md, .html, .epub) stay in this browser (IndexedDB) and are never sent
+   anywhere. Each word links to the German–English dictionary (docs/wb); the read-aloud player reads them too.
+   Routes: #mine (list and import), #mine/<id> (reading, the chapter remembered), #mine/<id>/<chapter>. */
+const MINE={db:null, list:null, cur:null, ch:0};
+const mineStore=mkStore('reader.mine.');
+function mineDB(){
+  if(MINE.db) return MINE.db;
+  MINE.db=new Promise((res,rej)=>{ try{ const r=indexedDB.open('lesepult-mine',1);
+    r.onupgradeneeded=()=>{ r.result.createObjectStore('texts',{keyPath:'id'}); };
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } });
+  return MINE.db;
+}
+async function mineTx(mode, fn){ const db=await mineDB(); return new Promise((res,rej)=>{ const tx=db.transaction('texts',mode), st=tx.objectStore('texts'); const r=fn(st); tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>rej(tx.error); }); }
+const mineAll=()=>mineTx('readonly',st=>st.getAll());
+const mineGet=id=>mineTx('readonly',st=>st.get(id));
+const minePut=t=>mineTx('readwrite',st=>st.put(t));
+const mineDel=id=>mineTx('readwrite',st=>st.delete(id));
+
+/* ---- turning files into chapters of paragraphs ---- */
+function txtParas(t){
+  t=t.replace(/\r\n?/g,'\n').replace(/\u00ad/g,'');
+  let ps=t.split(/\n\s*\n+/);
+  // one block with many line breaks: every line is a paragraph
+  if(ps.length<3 && (t.match(/\n/g)||[]).length>5) ps=t.split(/\n+/);
+  // lines broken inside a paragraph are joined; a hyphen at a line end joins the word
+  return ps.map(p=>p.replace(/-\n(?=[a-zäöüß])/g,'').replace(/\s*\n\s*/g,' ').replace(/\s+/g,' ').trim()).filter(p=>/[A-Za-zÄÖÜäöüß]/.test(p));
+}
+function mdParas(t){ return txtParas(t.replace(/^#{1,6}\s+/gm,'').replace(/[*_`>]+/g,'').replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1')); }
+// the readable blocks of an (X)HTML document, headings marked
+function htmlBlocks(doc){
+  const out=[], body=doc.body||doc.documentElement; if(!body) return out;
+  body.querySelectorAll('script,style,nav,header,footer,aside,noscript,svg,figure,table').forEach(n=>n.remove());
+  const BLOCK=/^(P|H[1-6]|LI|BLOCKQUOTE|DD|DT|PRE|DIV|SECTION|ARTICLE)$/;
+  const walk=n=>{ for(const c of n.children){ const leaf=![...c.children].some(x=>BLOCK.test(x.tagName));
+      if(BLOCK.test(c.tagName) && leaf){ const t=c.textContent.replace(/\s+/g,' ').trim(); if(t && /[A-Za-zÄÖÜäöüß]/.test(t)) out.push({h:/^H[1-6]$/.test(c.tagName), t}); }
+      else walk(c); } };
+  walk(body); return out;
+}
+function htmlToChapters(html, fallbackTitle){
+  const doc=new DOMParser().parseFromString(html,'text/html'), title=(doc.title||'').trim();
+  const bl=htmlBlocks(doc), chs=[]; let cur=null;
+  bl.forEach(b=>{ if(b.h && (!cur || cur.paras.length)){ cur={title:b.t.slice(0,80), paras:[]}; chs.push(cur); } else { if(!cur){ cur={title:'', paras:[]}; chs.push(cur); } if(!b.h) cur.paras.push(b.t); } });
+  const out=chs.filter(c=>c.paras.length);
+  // a single heading at the top of the file names the chapter; several headings split it
+  return {title:title||fallbackTitle, chapters:out.length>1?out:[{title:(out[0]&&out[0].title)||'', paras:out.flatMap(c=>c.paras)}]};
+}
+// a minimal ZIP reader (EPUB files are ZIPs): central directory + DecompressionStream('deflate-raw')
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf); let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+  if(e<0) throw new Error('不是有效的 ZIP / EPUB 文件');
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const files={}, dec=new TextDecoder();
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl)); p+=46+nl+xl+cl;
+    files[name]=async()=>{ const lnl=dv.getUint16(off+26,true), lxl=dv.getUint16(off+28,true), start=off+30+lnl+lxl, data=u8.slice(start,start+csize);
+      if(method===0) return data;
+      if(method!==8) throw new Error('不支持的压缩方式');
+      const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(ds).arrayBuffer()); };
+  }
+  return files;
+}
+async function epubToText(buf, fallbackTitle){
+  const files=await unzip(buf), dec=new TextDecoder('utf-8'), read=async n=>{ const f=files[n]||files[decodeURIComponent(n)]; if(!f) return null; return dec.decode(await f()); };
+  if(files['META-INF/encryption.xml']){ const enc=await read('META-INF/encryption.xml'); if(/EncryptedData/.test(enc) && !/obfuscation/i.test(enc)) throw new Error('这本电子书有 DRM 加密，打不开'); }
+  const cont=await read('META-INF/container.xml'); if(!cont) throw new Error('EPUB 里找不到目录文件');
+  const opfPath=(cont.match(/full-path="([^"]+)"/)||[])[1]; const opf=await read(opfPath); if(!opf) throw new Error('EPUB 里找不到内容清单');
+  const base=opfPath.includes('/')?opfPath.slice(0,opfPath.lastIndexOf('/')+1):'';
+  const od=new DOMParser().parseFromString(opf,'application/xml');
+  const title=((od.getElementsByTagName('dc:title')[0]||{}).textContent||'').trim()||fallbackTitle;
+  const author=((od.getElementsByTagName('dc:creator')[0]||{}).textContent||'').trim();
+  const man={}; [...od.getElementsByTagName('item')].forEach(it=>man[it.getAttribute('id')]={href:it.getAttribute('href'), type:it.getAttribute('media-type')||''});
+  const chapters=[];
+  for(const ir of od.getElementsByTagName('itemref')){
+    const it=man[ir.getAttribute('idref')]; if(!it || !/html/.test(it.type)) continue;
+    const path=(base+it.href).split('/').reduce((a,seg)=>{ if(seg==='..') a.pop(); else if(seg!=='.') a.push(seg); return a; },[]).join('/');
+    const html=await read(path); if(!html) continue;
+    const r=htmlToChapters(html,'');
+    r.chapters.forEach(c=>{ if(c.paras.length) chapters.push({title:c.title||r.title||'', paras:c.paras}); });
+  }
+  // tiny front-matter pieces (title page, copyright) are merged into their neighbour
+  const merged=[]; chapters.forEach(c=>{ const words=c.paras.join(' ').split(/\s+/).length; const last=merged[merged.length-1];
+    if(last && words<60 && !c.title) last.paras.push(...c.paras); else merged.push(c); });
+  merged.forEach((c,i)=>{ if(!c.title) c.title=(i+1)+''; });
+  if(!merged.length) throw new Error('EPUB 里没有读到正文');
+  return {title, author, chapters:merged};
+}
+async function fileToText(file){
+  const name=file.name.replace(/\.[^.]+$/,''), ext=(file.name.match(/\.([^.]+)$/)||[])[1]||'';
+  if(/^epub$/i.test(ext)) return epubToText(await file.arrayBuffer(), name);
+  const t=await file.text();
+  if(/^x?html?$/i.test(ext)) return htmlToChapters(t,name);
+  if(/^(md|markdown)$/i.test(ext)) return {title:name, chapters:[{title:'', paras:mdParas(t)}]};
+  if(/^(txt|text)$/i.test(ext)||!ext) return {title:name, chapters:[{title:'', paras:txtParas(t)}]};
+  throw new Error('不支持 .'+ext+' 文件；可以导入 .txt .md .html .epub，或直接粘贴文字');
+}
+
+/* ---- sentences and words ---- */
+const ABBR=/(?:\b(?:z|d|u|o|s|v|vgl|bzw|usw|etc|ca|bzw|Dr|Prof|Hr|Fr|St|Nr|Bd|Abs|Art|Kap|Jh|Jhd|Mio|Mrd|evtl|ggf|inkl|sog|u\.a|z\.B|d\.h|u\.s\.w)\.)$/i;
+function sentencesOf(p){
+  const out=[]; let start=0; const re=/[.!?…]+["»«“”’')\]]*\s+(?=["»«„“‘(]?[A-ZÄÖÜ0-9])/g; let m;
+  while((m=re.exec(p))){ const end=m.index+m[0].length, piece=p.slice(start,end).trim(), last=piece.split(/\s+/).pop();
+    if(ABBR.test(last) || /^\d{1,3}\.$/.test(last) || /^[A-ZÄÖÜ]\.$/.test(last)) continue;
+    out.push(piece); start=end; }
+  const rest=p.slice(start).trim(); if(rest) out.push(rest);
+  return out;
+}
+const WRE=/[A-Za-zÄÖÜäöüßẞÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÄÖÜäöüßẞÀ-ÖØ-öø-ÿ]+)*/g;
+const wordsHtml=s=>esc(s).replace(WRE,w=>'<span class="w mw" data-w="'+w+'"><span class="wd">'+w+'</span></span>');
+
+/* ---- dictionary lookups for the word card ---- */
+async function wbFind(word){
+  await wbMeta(); const fq=wfold(word), ql=word.toLowerCase();
+  const sh=await wbLoad(fq); let heads=[];
+  for(const s of sh) for(const w in s.e) if(w===word || w.toLowerCase()===ql) heads.push([w,s.e[w],'']);
+  const exact=heads.filter(h=>h[0]===word); if(exact.length) heads=exact;
+  const to=[]; for(const s of sh) for(const v of (s.f[ql]||[])){ const [w,how]=fHead(v); if(how!=='alt'||!heads.length) if(!to.includes(w) && !heads.some(h=>h[0]===w)) to.push(w); }
+  for(const w of to.slice(0,3)){ const s2=await wbLoad(wfold(w)); for(const s of s2) if(s.e[w]) heads.push([w,s.e[w],word]); }
+  return heads;
+}
+function cardHtml(word, heads, sentIdx){
+  const zh=DICT&&DICT[word.toLowerCase()];
+  let h='<div class="sl-top"><h3 class="sl-word" lang="de">'+esc(word)+'</h3><button class="icon-btn" data-msay="'+esc(word)+'" aria-label="读这个词" title="读这个词">'+ICON.say+'</button>'+
+    '<button class="icon-btn sheet-x" data-mclose aria-label="关闭">'+ICON.x+'</button></div>';
+  if(zh) h+='<p class="sl-mean">'+esc(zh[3])+'</p>';
+  if(!heads.length) h+='<p class="slip-empty">德英词典里没有找到这个词。</p>';
+  heads.slice(0,3).forEach(([w,ents,from])=>{ ents.slice(0,2).forEach(e=>{
+    h+='<div class="m-ent"><div class="wb-meta"><b>'+esc(posName(e.p))+'</b><span lang="de">'+(e.g?e.g.split('').map(g=>ART[g]).join('/')+' ':'')+esc(w)+'</span>'+(from?'<small>← '+esc(from)+'</small>':'')+'</div>'+
+      '<ol class="wb-senses">'+e.s.slice(0,4).map(([g])=>'<li lang="en">'+esc(g)+'</li>').join('')+'</ol>';
+    if(e.p==='verb'){ const v=verbTables((e.fm||[]).map(([f,t])=>[f,untag(t)])); const m=v.h.match(/<div class="wb-prin">.*?<\/div>/); if(m) h+=m[0]; }
+    h+='</div>'; }); });
+  const target=heads[0]?heads[0][0]:word;
+  h+='<div class="m-acts"><button class="btn" data-route="wb/'+esc(encodeURIComponent(target))+'">完整词条 →</button>'+
+    '<button class="btn" data-msave="'+esc(word)+'" data-mlemma="'+esc(target)+'" data-msent="'+sentIdx+'">'+(mineSaved().some(x=>x.w===word&&x.t===MINE.cur.id)?'已在生词本':'加入生词本')+'</button>'+
+    '<button class="btn" data-mplay="'+sentIdx+'">从这句朗读</button></div>';
+  return h;
+}
+const mineSaved=()=>mineStore.get('saved',[]);
+
+/* ---- the list page ---- */
+async function mineList(){
+  const box=$('#mineList'); let all=[];
+  try{ all=await mineAll(); }catch(e){ box.innerHTML='<p class="wb-hint">这个浏览器不能保存导入的文本（可能是隐私模式）。</p>'; return; }
+  all.sort((a,b)=>(b.at||0)-(a.at||0));
+  box.innerHTML=all.length?all.map(t=>{ const pos=mineStore.get('pos.'+t.id,null), n=t.chapters.reduce((a,c)=>a+c.paras.length,0);
+    return '<div class="m-row"><button class="m-open" data-route="mine/'+esc(t.id)+'"><b>'+esc(t.title)+'</b><span>'+(t.author?esc(t.author)+' · ':'')+(t.chapters.length>1?t.chapters.length+' 章 · ':'')+n+' 段'+(pos?' · 读到第 '+(pos.c+1)+(t.chapters.length>1?' 章':' 页'):'')+'</span></button>'+
+      '<button class="m-del" data-mdel="'+esc(t.id)+'" aria-label="删除">删除</button></div>'; }).join('')
+    :'<p class="wb-hint">还没有导入任何文本。</p>';
+  const sv=mineSaved();
+  $('#mineSaved').innerHTML=sv.length?'<h2 class="shelf-h"><span>生词本</span><small>'+sv.length+' 个词</small></h2>'+sv.slice().reverse().map(x=>
+    '<div class="m-sv"><button class="wb-row" data-route="wb/'+esc(encodeURIComponent(x.l||x.w))+'"><b lang="de">'+esc(x.w)+(x.l&&x.l!==x.w?' <small>→ '+esc(x.l)+'</small>':'')+'</b><span lang="de">'+esc(x.s||'')+'</span></button><button class="m-del" data-munsave="'+esc(x.w)+'|'+esc(x.t)+'">移除</button></div>').join(''):'';
+}
+async function mineImport(data){
+  const id='t'+Date.now().toString(36);
+  const t={id, title:(data.title||'未命名').slice(0,120), author:data.author||'', at:Date.now(), chapters:data.chapters.filter(c=>c.paras.length)};
+  if(!t.chapters.length){ toast('没有找到德语文字'); return; }
+  await minePut(t); toast('已导入：'+t.title); navigate('mine/'+id);
+}
+
+/* ---- the reading page ---- */
+async function mineOpen(id, ch){
+  let t=MINE.cur&&MINE.cur.id===id?MINE.cur:null;
+  if(!t){ try{ t=await mineGet(id); }catch(e){} }
+  const box=$('#mineRead');
+  if(!t){ box.innerHTML='<p class="wb-hint">找不到这篇文本（它只存在导入它的那个浏览器里）。</p>'; return; }
+  MINE.cur=t; t.at=Date.now(); minePut(t).catch(()=>{});
+  const pos=mineStore.get('pos.'+id,{c:0,p:0});
+  const c=ch==null?Math.min(pos.c||0,t.chapters.length-1):Math.max(0,Math.min(ch,t.chapters.length-1));
+  MINE.ch=c; const chap=t.chapters[c];
+  let si=0; MINE.list=[];
+  const paras=chap.paras.map((p,pi)=>'<p class="m-p" id="mp-'+pi+'" lang="de">'+sentencesOf(p).map(s=>{ const sid='ms-'+si; MINE.list.push({id:sid, lab:(t.chapters.length>1?(chap.title||('第 '+(c+1)+' 章')):t.title), de:s, zh:''}); si++;
+    return '<span class="m-s" id="'+sid+'" data-si="'+(si-1)+'">'+wordsHtml(s)+'</span>'; }).join(' ')+'</p>').join('');
+  const nav=t.chapters.length>1?'<div class="m-nav"><button class="btn" data-mch="'+(c-1)+'"'+(c?'':' disabled')+'>← 上一章</button>'+
+    '<select class="m-chsel" aria-label="章节">'+t.chapters.map((x,i)=>'<option value="'+i+'"'+(i===c?' selected':'')+'>'+esc((i+1)+'. '+(x.title||'').slice(0,50))+'</option>').join('')+'</select>'+
+    '<button class="btn" data-mch="'+(c+1)+'"'+(c<t.chapters.length-1?'':' disabled')+'>下一章 →</button></div>':'';
+  box.innerHTML='<header class="m-head"><div class="eyebrow">我的文本'+(t.author?' · '+esc(t.author):'')+'</div><h2 lang="de">'+esc(t.title)+'</h2>'+
+    (t.chapters.length>1?'<p class="m-chtitle" lang="de">'+esc(chap.title||'')+'</p>':'')+
+    '<div class="m-tools"><button class="tg play" id="mPlay">'+PICON.play+'连续朗读</button><span class="m-hint">点任意一个词查词典</span></div></header>'+
+    '<div class="m-text">'+paras+'</div>'+nav.replace('m-nav','m-nav m-nav-end');
+  if(nav) box.querySelector('.m-head').insertAdjacentHTML('beforeend',nav);
+  // back to where the reader was
+  if(ch==null && pos.c===c && pos.p){ const el=document.getElementById('mp-'+pos.p); if(el) requestAnimationFrame(()=>window.scrollTo({top:Math.max(0,scrollY+el.getBoundingClientRect().top-90)})); }
+  else window.scrollTo({top:0});
+  mineStore.set('pos.'+id,{c, p:(ch==null&&pos.c===c)?pos.p:0});
+}
+function mineSavePos(){
+  if(!MINE.cur || $('#v-mine').hidden || !$('#mineRead').innerHTML) return;
+  const ps=$$('#mineRead .m-p'); const top=60; const p=ps.find(x=>x.getBoundingClientRect().bottom>top+20);
+  if(p) mineStore.set('pos.'+MINE.cur.id,{c:MINE.ch, p:+p.id.slice(3)});
+}
+let mineScrollT=0; addEventListener('scroll',()=>{ clearTimeout(mineScrollT); mineScrollT=setTimeout(mineSavePos,400); },{passive:true});
+function mineSheet(open, html){
+  const sh=$('#msheet'); if(open){ sh.querySelector('.slip').innerHTML=html; sh.classList.add('open'); sh.setAttribute('aria-hidden','false'); }
+  else { sh.classList.remove('open'); sh.setAttribute('aria-hidden','true'); $$('#mineRead .w.on').forEach(w=>w.classList.remove('on')); }
+}
+async function mineWord(el){
+  $$('#mineRead .w.on').forEach(w=>w.classList.remove('on')); el.classList.add('on');
+  const word=el.dataset.w, si=+el.closest('.m-s').dataset.si;
+  mineSheet(true,'<p class="slip-empty">正在查 '+esc(word)+'……</p>');
+  let heads=[]; try{ heads=await wbFind(word); }catch(e){}
+  if(el.classList.contains('on')) mineSheet(true, cardHtml(word,heads,si));
+}
+function mineShow(r){
+  const listing=!r.id;
+  $('#mineHome').hidden=!listing; $('#mineRead').hidden=listing;
+  if(listing){ MINE.cur=null; $('#mineRead').innerHTML=''; mineSheet(false); mineList(); }
+  else mineOpen(r.id, r.ch);
+}
+$('#mineFormats').textContent='支持 .epub .txt .md .html；有 DRM 加密的电子书打不开';
+$('#mineFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  $('#mineMsg').textContent='正在读取 '+f.name+' ……';
+  try{ const d=await fileToText(f); $('#mineMsg').textContent=''; await mineImport(d); }
+  catch(err){ $('#mineMsg').textContent=String(err.message||err); }
+});
+$('#mineGo').addEventListener('click',async()=>{
+  const t=$('#minePaste').value.trim(); if(!t){ $('#minePaste').focus(); return; }
+  const title=$('#mineTitle').value.trim()||t.split(/\s+/).slice(0,6).join(' ')+'…';
+  await mineImport({title, chapters:[{title:'', paras:txtParas(t)}]}); $('#minePaste').value=''; $('#mineTitle').value='';
+});
+$('#v-mine').addEventListener('click',async e=>{
+  const w=e.target.closest('#mineRead .w'); if(w){ mineWord(w); return; }
+  const d=e.target.closest('[data-mdel]'); if(d){ const all=await mineAll(); const t=all.find(x=>x.id===d.dataset.mdel); if(t && confirmDel(t.title)){ await mineDel(t.id); try{ localStorage.removeItem('reader.mine.pos.'+t.id); }catch(x){} mineList(); } return; }
+  const us=e.target.closest('[data-munsave]'); if(us){ const [w,tid]=us.dataset.munsave.split('|'); mineStore.set('saved',mineSaved().filter(x=>!(x.w===w&&x.t===tid))); mineList(); return; }
+  const c=e.target.closest('[data-mch]'); if(c){ navigate('mine/'+MINE.cur.id+'/'+c.dataset.mch); return; }
+  if(e.target.closest('#mPlay')){ const ps=$$('#mineRead .m-s'); const first=ps.find(x=>x.getBoundingClientRect().bottom>80); mineSheet(false); mineReadAloud(first?+first.dataset.si:0); return; }
+});
+$('#v-mine').addEventListener('change',e=>{ if(e.target.classList.contains('m-chsel')) navigate('mine/'+MINE.cur.id+'/'+e.target.value); });
+$('#msheet').addEventListener('click',e=>{
+  if(e.target.closest('[data-mclose]')){ mineSheet(false); return; }
+  const s=e.target.closest('[data-msay]'); if(s){ say(s.dataset.msay); return; }
+  const p=e.target.closest('[data-mplay]'); if(p){ mineSheet(false); mineReadAloud(+p.dataset.mplay); return; }
+  const v=e.target.closest('[data-msave]'); if(v){ const sv=mineSaved(); const w=v.dataset.msave;
+    if(!sv.some(x=>x.w===w&&x.t===MINE.cur.id)){ sv.push({w, l:v.dataset.mlemma, t:MINE.cur.id, s:(MINE.list[+v.dataset.msent]||{}).de||''}); mineStore.set('saved',sv.slice(-2000)); }
+    v.textContent='已在生词本'; return; }
+});
+function mineReadAloud(i){
+  const t=MINE.cur, c=MINE.ch;
+  plStart(i,{list:MINE.list, title:t.title, author:t.author, endMsg:c<t.chapters.length-1?'本章读完了':'全文读完了',
+    onEnd: c<t.chapters.length-1 ? ()=>{ navigate('mine/'+t.id+'/'+(c+1)); setTimeout(()=>{ if(MINE.list.length) mineReadAloud(0); },600); } : null});
+}
+function confirmDel(title){ try{ return window.confirm('删除「'+title+'」？这篇文本只存在这个浏览器里，删除后无法恢复。'); }catch(e){ return true; } }
 
 /* ---------- colour themes ----------
    "Auto" (no data-theme) follows the system's light / dark setting; the others are fixed. Saved per device. */

@@ -34,6 +34,23 @@ def ok(cond, msg):
     fails += not cond
     print(("✓ " if cond else "✗ ") + msg)
 
+def probe_epub():
+    """a two-chapter EPUB written for the test (deflate-compressed, like real ones)"""
+    import zipfile, tempfile
+    path = pathlib.Path(tempfile.gettempdir()) / "lesepult-probe.epub"
+    page = lambda h, ps: ('<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><h1>'
+                          + h + "</h1>" + "".join("<p>" + p + "</p>" for p in ps) + "</body></html>")
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("META-INF/container.xml", '<container><rootfiles><rootfile full-path="OEBPS/c.opf"/></rootfiles></container>', zipfile.ZIP_DEFLATED)
+        z.writestr("OEBPS/c.opf", '<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Eine kleine Probe</dc:title></metadata>'
+                   '<manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                   '<spine><itemref idref="a"/><itemref idref="b"/></spine></package>', zipfile.ZIP_DEFLATED)
+        z.writestr("OEBPS/a.xhtml", page("Erstes Kapitel", ["Der Hund sah den Mann an. Er lief über die Straße.", "Wir saßen im Café, z. B. am Fenster, und tranken Tee."]), zipfile.ZIP_DEFLATED)
+        z.writestr("OEBPS/b.xhtml", page("Zweites Kapitel", ["Am nächsten Morgen kam das Schiff. Viele Menschen warteten am Hafen."]), zipfile.ZIP_DEFLATED)
+    return str(path)
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for vp in ({"width": 390, "height": 844}, {"width": 1280, "height": 900}):
@@ -168,6 +185,31 @@ with sync_playwright() as p:
             pg.goto(URL + "#kant-aufklaerung~read"); pg.wait_for_timeout(600)
             pg.locator("#text .w").nth(3).click(); pg.wait_for_timeout(300)
             ok(pg.locator(".sl-wb").count() > 0, f"[{tag}] 词卡上有「在德英词典里查」")
+            # 我的文本: import an EPUB, look a word up, read aloud (with a stand-in voice), save, delete
+            epub = probe_epub()
+            pg.on("dialog", lambda dl: dl.accept())
+            pg.evaluate("""()=>{ const fake={speaking:false, getVoices:()=>[], cancel(){ clearTimeout(this._t); }, pause(){}, resume(){},
+                speak(u){ this._t=setTimeout(()=>{ u.onend&&u.onend(); }, 250); } };
+                Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true}); }""")
+            pg.goto(URL + "#lib"); pg.wait_for_timeout(300)
+            pg.click('.basics-link[data-route="mine"]'); pg.wait_for_timeout(400)
+            ok(pg.is_visible("#mineFile") or pg.is_visible(".m-file"), f"[{tag}] 我的文本：书架上的入口打开导入页")
+            pg.set_input_files("#mineFile", epub); pg.wait_for_timeout(1500)
+            ok(pg.evaluate("location.hash").startswith("#mine/") and pg.inner_text(".m-head h2") == "Eine kleine Probe", f"[{tag}] 我的文本：导入 EPUB")
+            ok(pg.locator(".m-head .m-chsel option").count() == 2 and pg.inner_text(".m-chtitle") == "Erstes Kapitel", f"[{tag}] 我的文本：EPUB 按章节拆开")
+            ok("Wir saßen im Café, z. B. am Fenster, und tranken Tee." in pg.locator(".m-s").all_inner_texts(), f"[{tag}] 我的文本：分句不在缩写 z. B. 处断开")
+            pg.locator('#mineRead .w[data-w="sah"]').click(); pg.wait_for_timeout(1500)
+            ok("sehen" in pg.inner_text("#msheet .slip") and pg.is_visible("#msheet"), f"[{tag}] 我的文本：点 sah 查到 sehen")
+            pg.click("#msheet [data-msave]"); pg.click("#msheet [data-mclose]"); pg.wait_for_timeout(200)
+            pg.locator(".m-head [data-mch='1']").click(); pg.wait_for_timeout(800)
+            ok(pg.inner_text(".m-chtitle") == "Zweites Kapitel", f"[{tag}] 我的文本：下一章")
+            pg.click("#mPlay"); pg.wait_for_timeout(400)
+            ok(pg.is_visible("#player") and pg.locator(".m-s.playing").count() == 1, f"[{tag}] 我的文本：连续朗读，当前句高亮")
+            if pg.is_visible("#plX"): pg.click("#plX")
+            pg.goto(URL + "#mine"); pg.wait_for_timeout(700)
+            ok("读到第 2 章" in pg.inner_text("#mineList") and "sehen" in pg.inner_text("#mineSaved"), f"[{tag}] 我的文本：记住读到哪一章，生词本里有 sah → sehen")
+            pg.locator("[data-mdel]").first.click(); pg.wait_for_timeout(600)
+            ok(pg.locator(".m-row").count() == 0, f"[{tag}] 我的文本：删除")
         ok(not errs, f"[{tag}] 无脚本错误" + (f"：{errs[:3]}" if errs else ""))
         ctx.close()
     b.close()
