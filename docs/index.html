@@ -1132,6 +1132,10 @@ $('#lessons').addEventListener('click',e=>{
     const nx=art.nextElementSibling; if(nx){ nx.querySelector('.lesson-body').hidden=false; nx.querySelector('button').setAttribute('aria-expanded','true'); nx.scrollIntoView({block:'start'}); }
     else toast(C.kind==='course'?'基础课学完了！回书架挑一本书吧':'专题课学完了！去精读吧'); }
 });
+// which lessons are open is page state, not part of the address: it travels with each step of the back stack,
+// so that coming back (from the dictionary, say) reopens them before the scroll position is restored
+function openLessons(){ const v=$('#v-intro'); return v&&!v.hidden?$$('#lessons .lesson').map((a,i)=>a.querySelector('.lesson-body').hidden?-1:i).filter(i=>i>=0):null; }
+function reopenLessons(list){ (list||[]).forEach(i=>{ const art=$$('#lessons .lesson')[i]; if(art){ art.querySelector('.lesson-body').hidden=false; art.querySelector('button').setAttribute('aria-expanded','true'); } }); }
 function openLesson(i,off){ const art=$$('#lessons .lesson')[i]; if(!art) return; art.querySelector('.lesson-body').hidden=false; art.querySelector('button').setAttribute('aria-expanded','true');
   if(off) window.scrollTo(0, scrollY+art.getBoundingClientRect().top+off); else art.scrollIntoView({block:'start'}); noteLesson(i,off); }
 
@@ -1503,7 +1507,7 @@ function showView(v){
   if(v==='home' && C){ renderChapterList(); updateCont(); }
 }
 let renderSeq=0;
-async function render(t, y){
+async function render(t, y, open){
   const seq=++renderSeq;
   const r=parse(t), v=r.ctx?viewOfSub(r.sub):(r.sub==='wb'||r.sub==='mine'?r.sub:'lib');
   let cid=null;
@@ -1528,6 +1532,7 @@ async function render(t, y){
   if(v==='wb') wbShow(r.w);
   if(v==='mine') mineShow(r);
   const run=()=>{
+    if(open && v==='intro') reopenLessons(open);
     if(y!=null) window.scrollTo(0,y);
     else if(/^s-/.test(r.sub)) jump(r.sub.slice(2), same);
     else if(/^intro-/.test(r.sub)) openLesson(+r.sub.slice(6)-1);
@@ -1546,7 +1551,7 @@ function navigate(t, opts={}){
   const r=parse(t);
   if((r.sub==='lib'||SUBS.includes(r.sub)) && NAV.cur && viewKey(NAV.cur)===viewKey(t)){ closeSheet(); window.scrollTo({top:0}); return; }
   const fromSheet=NAV.sheetEntry; NAV.sheetEntry=false; hideSheet();
-  if(NAV.cur && !opts.replace) NAV.stack.push({t:NAV.cur, y:scrollY});
+  if(NAV.cur && !opts.replace) NAV.stack.push({t:NAV.cur, y:scrollY, open:openLessons()});
   NAV.cur=t; render(t);
   histWrite({t, i:NAV.stack.length}, opts.replace||fromSheet);
   updateBack();
@@ -1554,7 +1559,7 @@ function navigate(t, opts={}){
 function popTo(n, forceY){
   let e=null; while(NAV.stack.length>n) e=NAV.stack.pop();
   if(!e) return;
-  NAV.cur=e.t; render(e.t, forceY!=null?forceY:e.y); updateBack();
+  NAV.cur=e.t; render(e.t, forceY!=null?forceY:e.y, e.open); updateBack();
 }
 function goBack(){
   if(sheetOpen()){ closeSheet(); return; }
@@ -1574,7 +1579,7 @@ window.addEventListener('popstate',e=>{
   if(!st || st.t==null){ const h=canon((location.hash||'').slice(1)); if(validRoute(h) && h!==NAV.cur) navigate(h); return; }
   if(st.sheet) return;
   if(st.i < NAV.stack.length) popTo(st.i);
-  else if(st.i > NAV.stack.length){ NAV.stack.push({t:NAV.cur, y:scrollY}); NAV.cur=st.t; render(st.t); updateBack(); }
+  else if(st.i > NAV.stack.length){ NAV.stack.push({t:NAV.cur, y:scrollY, open:openLessons()}); NAV.cur=st.t; render(st.t); updateBack(); }
   else if(st.t!==NAV.cur){ NAV.cur=st.t; render(st.t); updateBack(); }
 });
 function updateBack(){

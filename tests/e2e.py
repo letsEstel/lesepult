@@ -164,10 +164,12 @@ with sync_playwright() as p:
             ok(pg.evaluate("location.hash") == "#wb" and pg.is_visible("#wbQ"), f"[{tag}] 顶栏放大镜打开德英词典")
             pg.fill("#wbQ", "Hund"); pg.wait_for_timeout(900)
             ok(pg.locator(".wb-row").count() > 0, f"[{tag}] 词典：输入时出现候选词")
-            pg.fill("#wbQ", "sah"); pg.keyboard.press("Enter"); pg.wait_for_timeout(1200)
+            pg.fill("#wbQ", "sah"); pg.keyboard.press("Enter")
+            try: pg.wait_for_function("location.hash==='#wb/sehen' && document.querySelector('.wb-conj td')", timeout=10000)
+            except Exception: pass
             ok(pg.evaluate("location.hash") == "#wb/sehen" and pg.locator(".wb-head h2").first.inner_text() == "sehen", f"[{tag}] 词典：变形 sah 跳到原形 sehen")
             ok(pg.locator(".wb-conj td").count() >= 12, f"[{tag}] 词典：sehen 有变位表")
-            pg.locator(".wbw").first.click(); pg.wait_for_timeout(1000)
+            if pg.locator(".wbw").count(): pg.locator(".wbw").first.click(); pg.wait_for_timeout(1000)
             ok(pg.evaluate("location.hash").startswith("#wb/") and pg.evaluate("location.hash") != "#wb/sehen", f"[{tag}] 词典：例句里的词可以点")
             if json.loads((page.parent / "wb" / "meta.json").read_text()).get("en"):
                 pg.goto(URL + "#wb"); pg.wait_for_timeout(300)
@@ -180,11 +182,26 @@ with sync_playwright() as p:
             ok(pg.inner_text("#wbTitle").startswith("German") and "Forms" in pg.inner_text("#wbEntry"), f"[{tag}] 词典：切换到英文界面")
             pg.click('[data-wblang="zh"]'); pg.wait_for_timeout(1000)
             ok(pg.inner_text("#wbTitle") == "德英词典" and "变形" in pg.inner_text("#wbEntry"), f"[{tag}] 词典：切回中文界面")
-            pg.goto(URL + "#wb/Theil"); pg.wait_for_timeout(1200)
+            pg.goto(URL + "#wb/Theil")
+            try: pg.wait_for_function("location.hash==='#wb/Teil'", timeout=10000)
+            except Exception: pass
             ok(pg.evaluate("location.hash") == "#wb/Teil", f"[{tag}] 词典：旧拼写 Theil 指向 Teil")
             pg.goto(URL + "#kant-aufklaerung~read"); pg.wait_for_timeout(600)
             pg.locator("#text .w").nth(3).click(); pg.wait_for_timeout(300)
             ok(pg.locator(".sl-wb").count() > 0, f"[{tag}] 词卡上有「在德英词典里查」")
+            # back from the dictionary to a course: the open lesson and the scroll position come back
+            course = pg.evaluate("LIB.courses.length?LIB.courses[0].id:''")
+            if course:
+                pg.goto(URL + "#" + course + "~intro"); pg.wait_for_timeout(800)
+                pg.locator("#lessons .lesson>button").nth(4).click(); pg.wait_for_timeout(300)
+                w = pg.locator("#lessons .lesson").nth(4).locator(".lesson-body .lw").nth(20)
+                w.scroll_into_view_if_needed(); pg.wait_for_timeout(200); y0 = pg.evaluate("scrollY")
+                w.click(); pg.wait_for_timeout(500)
+                if pg.locator(".sl-wb:visible").count():
+                    pg.locator(".sl-wb:visible").first.click(); pg.wait_for_timeout(1000)
+                    pg.click("#backBtn"); pg.wait_for_timeout(1500)
+                    ok(pg.evaluate("!document.querySelectorAll('#lessons .lesson')[4].querySelector('.lesson-body').hidden") and abs(pg.evaluate("scrollY") - y0) < 5,
+                       f"[{tag}] 从课程跳到词典再返回：那一课仍展开，回到原来的位置")
             # 我的文本: import an EPUB, look a word up, read aloud (with a stand-in voice), save, delete
             epub = probe_epub()
             pg.on("dialog", lambda dl: dl.accept())
