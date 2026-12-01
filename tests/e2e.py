@@ -202,6 +202,23 @@ with sync_playwright() as p:
                     pg.click("#backBtn"); pg.wait_for_timeout(1500)
                     ok(pg.evaluate("!document.querySelectorAll('#lessons .lesson')[4].querySelector('.lesson-body').hidden") and abs(pg.evaluate("scrollY") - y0) < 5,
                        f"[{tag}] 从课程跳到词典再返回：那一课仍展开，回到原来的位置")
+            # the dictionary as a pop-up over the text: links stay inside it, back closes it, the page stays put
+            pg.goto(URL + "#kant-aufklaerung~read"); pg.wait_for_timeout(1000)
+            pg.evaluate("window.scrollTo(0, 300)"); pg.wait_for_timeout(200)
+            w = pg.locator("#text .w").nth(3)
+            w.click(); pg.wait_for_timeout(400); y0 = pg.evaluate("scrollY")
+            ok(pg.locator(".sl-wb:visible").count() > 0, f"[{tag}] 词卡上能打开词典小窗")
+            if pg.locator(".sl-wb:visible").count():
+                pg.locator(".sl-wb:visible").first.click()
+                try: pg.wait_for_selector("#wbpBody .wb-head h2", timeout=10000)
+                except Exception: pass
+                ok(pg.is_visible("#wbPop") and pg.evaluate("location.hash") == "#kant-aufklaerung~read", f"[{tag}] 词卡打开词典小窗，不离开精读页")
+                if pg.locator("#wbpBody .wbw").count():
+                    pg.locator("#wbpBody .wbw").first.click(); pg.wait_for_timeout(1500)
+                    ok(pg.is_visible("#wbpBack"), f"[{tag}] 小窗里点例句中的词，留在小窗里，可以返回上一个词")
+                pg.go_back(); pg.wait_for_timeout(800)
+                ok(not pg.is_visible("#wbPop") and pg.evaluate("location.hash") == "#kant-aufklaerung~read" and abs(pg.evaluate("scrollY") - y0) < 5,
+                   f"[{tag}] 返回键关掉小窗，还在原来的位置")
             # 我的文本: import an EPUB, look a word up, read aloud (with a stand-in voice), save, delete
             epub = probe_epub()
             pg.on("dialog", lambda dl: dl.accept())

@@ -627,6 +627,17 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 .m-acts .btn{padding:6px 12px;font-size:13px}
 #msheet .sl-top{align-items:center}
 #msheet .sheet-x{display:grid}
+
+/* ---- dictionary pop-up ---- */
+.wbpop{position:fixed;z-index:58;left:0;right:0;bottom:0;height:88vh;height:88dvh;display:flex;flex-direction:column;background:var(--paper);border-top:1px solid var(--rule-2);border-radius:10px 10px 0 0}
+@media (min-width:1024px){.wbpop{left:auto;right:24px;top:68px;bottom:24px;height:auto;width:min(460px,38vw);border:1px solid var(--rule-2);border-radius:8px}}
+.wbp-bar{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--rule);flex:none}
+.wbp-t{flex:1;font:600 13px var(--f-ui);color:var(--ink-2)}
+.wbp-full{border:0;background:none;color:var(--accent);font:13px var(--f-ui);cursor:pointer;padding:6px 8px}
+.wbp-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 18px calc(28px + env(safe-area-inset-bottom,0px))}
+.wbp-body .wb-head h2{font-size:28px}
+.wbp-body .wb-ent{margin-top:14px}
+@media (max-width:1023px){body.wbpop-on{overflow:hidden}}
 </style>
 <script data-theme-init>try{var t=JSON.parse(localStorage.getItem('reader.ui.theme')||'""');if(['light','dark','paper','wabi','roma','aka'].indexOf(t)>=0)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <header class="top">
@@ -780,6 +791,12 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 </main>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="词语释义"><div class="grab"></div><div class="slip" id="slipMob"></div></div>
+<div class="wbpop" id="wbPop" role="dialog" aria-label="德英词典" hidden data-nolink>
+  <div class="wbp-bar"><button class="icon-btn" id="wbpBack" aria-label="上一个词" title="上一个词" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <span class="wbp-t">德英词典</span><button class="wbp-full" id="wbpFull">完整页面</button>
+    <button class="icon-btn" id="wbpX" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="wbp-body" id="wbpBody"></div>
+</div>
 <div class="sheet" id="msheet" role="dialog" aria-label="查词" aria-hidden="true" data-nolink><div class="grab"></div><div class="slip"></div></div>
 <div class="player" id="player" hidden role="region" aria-label="全文朗读">
   <div class="pl-info"><span class="pl-lab" id="plLab"></span><span class="pl-zh" id="plZh"></span></div>
@@ -1241,7 +1258,7 @@ function slipHtml(r, surface, sid, el){
   h+=whyCase(r,el)+caseTable(r);
   const rep=LIB.site.repo?'<button class="sl-report" data-report="word">这个词条有错？报告</button>':'';
   const hw=lemma.replace(/^(der|die|das|sich)\s+/,'').split(/[\s(（,，;；]/)[0];
-  if(/^[A-Za-zÄÖÜäöüßẞ-]+$/.test(hw)) h+='<button class="sl-wb" data-route="wb/'+esc(encodeURIComponent(hw))+'">在德英词典里查 <span lang="de">'+esc(hw)+'</span>：全部变形与例句 →</button>';
+  if(/^[A-Za-zÄÖÜäöüßẞ-]+$/.test(hw)) h+='<button class="sl-wb" data-wbpop="'+esc(hw)+'">在德英词典里查 <span lang="de">'+esc(hw)+'</span>：全部变形与例句 →</button>';
   if(!C) return h+rep;
   const forms=(C.LEMMA[lemma]||[]).filter(id=>id!==r.id && !id.includes('#')).slice(0,14);
   if(forms.length) h+='<div class="sl-sec"><h4>同一个词在文中的其他形式</h4><div class="forms">'+forms.map(id=>'<button class="form-b" data-open="'+esc(id)+'" lang="'+P.lang+'">'+esc(id)+'</button>').join('')+'</div></div>';
@@ -1532,6 +1549,7 @@ function histWrite(state, replace){
   try{ replace? history.replaceState(state,'','#'+state.t) : history.pushState(state,'','#'+state.t); }catch(e){ NAV.hist=false; }
 }
 function navigate(t, opts={}){
+  wbpDetach();
   t=canon(t); if(!validRoute(t)) t='lib';
   const r=parse(t);
   if((r.sub==='lib'||SUBS.includes(r.sub)) && NAV.cur && viewKey(NAV.cur)===viewKey(t)){ closeSheet(); window.scrollTo({top:0}); return; }
@@ -1547,6 +1565,7 @@ function popTo(n, forceY){
   NAV.cur=e.t; render(e.t, forceY!=null?forceY:e.y, e.open); updateBack();
 }
 function goBack(){
+  if(WBP.open){ wbpClose(); return; }
   if(sheetOpen()){ closeSheet(); return; }
   if(!NAV.stack.length) return;
   if(NAV.hist){
@@ -1559,6 +1578,7 @@ function goBack(){
 }
 window.addEventListener('popstate',e=>{
   NAV.popSeen++;
+  if(WBP.open){ wbpHide(); return; }
   const st=e.state;
   if(NAV.sheetEntry){ NAV.sheetEntry=false; hideSheet(); if(st && !st.sheet && st.i===NAV.stack.length) return; }
   if(!st || st.t==null){ const h=canon((location.hash||'').slice(1)); if(validRoute(h) && h!==NAV.cur) navigate(h); return; }
@@ -1831,22 +1851,23 @@ function entryHtml(w,ents,x){
     'Definitions, forms and etymology: English Wiktionary (CC BY-SA 4.0, via kaikki.org). Examples: Tatoeba (CC BY 2.0 FR), Leipzig Corpora Collection (CC BY 4.0).')+'</p>';
   return h;
 }
-async function wbOpen(word){
-  const seq=++WB.seq, box=$('#wbEntry');
-  $('#wbList').innerHTML=''; box.innerHTML='<p class="wb-hint">'+wt('正在查……','Looking up…')+'</p>';
+// o.box: render somewhere else than the dictionary page (the pop-up); o.go(word, replace): where its links lead
+async function wbOpen(word, o){
+  o=o||{}; const pop=!!o.box, seq=pop?++WBP.seq:++WB.seq, box=o.box||$('#wbEntry'), stale=()=>seq!==(pop?WBP.seq:WB.seq);
+  if(!pop) $('#wbList').innerHTML=''; box.innerHTML='<p class="wb-hint">'+wt('正在查……','Looking up…')+'</p>';
   try{ await wbMeta(); }catch(e){ box.innerHTML=wbMissing(); return; }
   const fq=wfold(word), ql=word.toLowerCase();
   let sh; try{ sh=await wbLoad(fq); }catch(e){ box.innerHTML='<p class="wb-hint">'+wt('加载失败，请检查网络后重试。','Could not load. Check the connection and try again.')+'</p>'; return; }
-  if(seq!==WB.seq) return;
+  if(stale()) return;
   let heads=[];
   for(const s of sh) for(const w in s.e) if(w===word || w.toLowerCase()===ql) heads.push([w,s.e[w],s.x[w]]);
   let enHits=null; try{ for(const s of await wbEnLoad(fq,false)) if(s.r[ql]) enHits=s.r[ql]; }catch(e){}
-  if(seq!==WB.seq) return;
+  if(stale()) return;
   const enBlock=enHits?'<section class="wb-sec"><h3>'+wt('英 → 德：','English → German: ')+'<span lang="en">'+esc(word)+'</span></h3><div class="wb-list">'+enHits.map(enRow).join('')+'</div></section>':'';
   if(!heads.length && enHits && !(sh.some(s=>s.f[ql]))){ box.innerHTML=enBlock+'<p class="wb-cite">'+wt('英→德：英文维基词典的翻译表，以及德语词条英文释义的反查（CC BY-SA 4.0）。','English → German: the translation tables of English Wiktionary, plus the English definitions of the German entries read backwards (CC BY-SA 4.0).')+'</p>'; return; }
   if(!heads.length){
     const to=[]; for(const s of sh) for(const v of (s.f[ql]||[])){ const [w,how]=fHead(v); if(!to.some(t=>t[0]===w)) to.push([w,how]); }
-    if(to.length===1){ navigate('wb/'+encodeURIComponent(to[0][0]),{replace:true}); return; }
+    if(to.length===1){ if(pop) o.go(to[0][0],true); else navigate('wb/'+encodeURIComponent(to[0][0]),{replace:true}); return; }
     box.innerHTML=to.length?'<p class="wb-hint">'+wt('「'+esc(word)+'」是这些词的变形：','“'+esc(word)+'” is a form of:')+'</p><div class="wb-list">'+to.map(([w,how])=>'<button class="wb-row" data-route="wb/'+esc(encodeURIComponent(w))+'"><b lang="de">'+esc(w)+'</b><span>'+esc(fHow(how))+'</span></button>').join('')+'</div>'
       :'<p class="wb-hint">'+wt('词典里没有「'+esc(word)+'」。','“'+esc(word)+'” is not in the dictionary.')+'</p>';
     return;
@@ -1857,7 +1878,8 @@ async function wbOpen(word){
     (other.length?'<p class="wb-also">'+wt('另见 ','See also ')+other.map(([w,e])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button> <small>'+esc(posName(e[0].p))+'</small>').join(wt('、',', '))+'</p>':'');
   // which other headwords this spelling is also a form of
   const also=[]; for(const s of sh) for(const v of (s.f[ql]||[])){ const [w,how]=fHead(v); if(how!=='alt' && !heads.some(h=>h[0]===w) && !also.some(a=>a[0]===w)) also.push([w,how]); }
-  if(enHits) box.insertAdjacentHTML('afterbegin','<p class="wb-also">'+wt('作为英语词：','As an English word: ')+'<span lang="en">'+esc(word)+'</span> → '+enHits.slice(0,5).map(([w])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>').join(wt('、',', '))+'</p>');
+  // in the pop-up the word comes from a German text: its reading as an English word is noise there
+  if(enHits && !pop) box.insertAdjacentHTML('afterbegin','<p class="wb-also">'+wt('作为英语词：','As an English word: ')+'<span lang="en">'+esc(word)+'</span> → '+enHits.slice(0,5).map(([w])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>').join(wt('、',', '))+'</p>');
   if(also.length) box.insertAdjacentHTML('afterbegin','<p class="wb-also">'+wt('「'+esc(word)+'」也是 ','“'+esc(word)+'” is also a form of ')+also.map(([w,how])=>'<button class="wb-src" data-route="wb/'+esc(encodeURIComponent(w))+'" lang="de">'+esc(w)+'</button>'+(how?' <small>'+fHow(how)+'</small>':'')).join(wt('、',', '))+wt(' 的变形','')+'</p>');
 }
 function wbMissing(){ return '<p class="wb-hint">'+wt('词典数据还没有生成（docs/wb/meta.json 不存在）。','The dictionary data has not been built yet (no docs/wb/meta.json).')+'</p>'; }
@@ -1905,6 +1927,49 @@ $('#v-wb').addEventListener('click',e=>{
   const a=e.target.closest('[data-audio]'); if(a){ try{ new Audio(a.dataset.audio).play().catch(()=>toast(wt('离线时听不了真人发音','Recordings need a connection'))); }catch(x){} return; }
   if(e.target.closest('#wbDl')) wbDownload(e.target.closest('#wbDl'));
 });
+
+
+/* ---- the dictionary as a pop-up over a book or a lesson: the reader stays where they are ----
+   Opened from the word card (data-wbpop); links inside it stay inside it, with their own back step;
+   「完整页面」 moves on to the dictionary page. The phone's back button closes it (one history entry). */
+const WBP={open:false, stack:[], cur:'', seq:0, hist:false};
+function wbpShow(word){
+  WBP.cur=word; $('#wbpBack').hidden=!WBP.stack.length; $('#wbpBody').scrollTop=0;
+  wbOpen(word,{box:$('#wbpBody'), go:(w,replace)=>{ if(!replace) WBP.stack.push(WBP.cur); wbpShow(w); }});
+}
+function wbPop(word){
+  if(!WBP.open){
+    WBP.open=true; WBP.stack=[]; $('#wbPop').hidden=false; document.body.classList.add('wbpop-on');
+    // the word card (a sheet on phones) gives up its place: the pop-up takes over its history entry
+    const fromSheet=sheetOpen() && NAV.sheetEntry; if(sheetOpen()){ NAV.sheetEntry=false; hideSheet(); }
+    WBP.hist=false;
+    if(NAV.hist){ try{ const st=Object.assign({},history.state||{},{wbpop:1}); delete st.sheet;
+      if(fromSheet) history.replaceState(st,'',location.href); else history.pushState(st,'',location.href); WBP.hist=true; }catch(e){} }
+  } else if(WBP.cur) WBP.stack.push(WBP.cur);
+  wbpShow(word);
+}
+function wbpHide(){ WBP.open=false; WBP.seq++; $('#wbPop').hidden=true; document.body.classList.remove('wbpop-on'); }
+function wbpClose(){ if(!WBP.open) return; if(WBP.hist && history.state && history.state.wbpop){ WBP.hist=false; history.back(); } else wbpHide(); }
+// leaving for another page while it is open: its history entry becomes the page's own again
+function wbpDetach(){
+  if(!WBP.open) return;
+  if(WBP.hist && history.state && history.state.wbpop){ const st=Object.assign({},history.state); delete st.wbpop; try{ history.replaceState(st,'',location.href); }catch(e){} }
+  WBP.hist=false; wbpHide();
+}
+$('#wbPop').addEventListener('click',e=>{
+  if(e.target.closest('#wbpX')){ wbpClose(); return; }
+  if(e.target.closest('#wbpBack')){ if(WBP.stack.length) wbpShow(WBP.stack.pop()); return; }
+  if(e.target.closest('#wbpFull')){ const w=WBP.cur; wbpDetach(); navigate('wb/'+encodeURIComponent(w)); return; }
+  const a=e.target.closest('[data-audio]'); if(a){ try{ new Audio(a.dataset.audio).play().catch(()=>toast(wt('离线时听不了真人发音','Recordings need a connection'))); }catch(x){} return; }
+  const ww=e.target.closest('.wbw'); if(ww){ WBP.stack.push(WBP.cur); wbpShow(ww.textContent); return; }
+  const r=e.target.closest('[data-route]');
+  if(r){ const t=r.dataset.route;
+    if(t.startsWith('wb/')){ e.stopPropagation(); e.preventDefault(); let w=t.slice(3); try{ w=decodeURIComponent(w); }catch(x){} WBP.stack.push(WBP.cur); wbpShow(w); return; }
+    wbpDetach();   // a sentence in a book: the global handler goes there
+  }
+});
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-wbpop]'); if(b){ e.preventDefault(); wbPop(b.dataset.wbpop); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && WBP.open){ e.stopPropagation(); wbpClose(); } }, true);
 
 /* ---------- 我的文本: read any German text with the dictionary ----------
    Texts the reader imports (pasted, .txt, .md, .html, .epub) stay in this browser (IndexedDB) and are never sent
@@ -2045,7 +2110,7 @@ function cardHtml(word, heads, sentIdx){
     if(e.p==='verb'){ const v=verbTables((e.fm||[]).map(([f,t])=>[f,untag(t)])); const m=v.h.match(/<div class="wb-prin">.*?<\/div>/); if(m) h+=m[0]; }
     h+='</div>'; }); });
   const target=heads[0]?heads[0][0]:word;
-  h+='<div class="m-acts"><button class="btn" data-route="wb/'+esc(encodeURIComponent(target))+'">完整词条 →</button>'+
+  h+='<div class="m-acts"><button class="btn" data-wbpop="'+esc(target)+'">完整词条</button>'+
     '<button class="btn" data-msave="'+esc(word)+'" data-mlemma="'+esc(target)+'" data-msent="'+sentIdx+'">'+(mineSaved().some(x=>x.w===word&&x.t===MINE.cur.id)?'已在生词本':'加入生词本')+'</button>'+
     '<button class="btn" data-mplay="'+sentIdx+'">从这句朗读</button></div>';
   return h;
