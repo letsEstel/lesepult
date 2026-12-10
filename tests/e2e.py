@@ -100,6 +100,14 @@ with sync_playwright() as p:
         q = pg.locator("#lessons .lesson:nth-child(4) .qopt").first
         q.click(); pg.wait_for_timeout(150)
         ok(pg.locator("#lessons .lesson:nth-child(4) .qwhy").count() >= 1, f"[{tag}] 基础课练习可作答")
+        sec = pg.locator('#lessons .lesson[data-l="3"] .lsec').nth(1)
+        sec.locator("h4").click(position={"x": 4, "y": 6}); pg.wait_for_timeout(100)
+        folded = sec.locator(".lsec-b").is_hidden() and sec.locator("h4").get_attribute("aria-expanded") == "false"
+        pg.reload(); pg.wait_for_timeout(500)
+        sec = pg.locator('#lessons .lesson[data-l="3"] .lsec').nth(1)
+        ok(folded and sec.locator("h4").is_visible() and sec.locator(".lsec-b").is_hidden(), f"[{tag}] 课内小节标题可折叠，刷新后仍折叠")
+        sec.locator("h4").focus(); pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
+        ok(sec.locator(".lsec-b").is_visible() and pg.locator("#lessons .lsec.folded").count() == 0, f"[{tag}] 再按一次（键盘 Enter）展开")
         pg.goto(URL + "#lib"); pg.reload(); pg.wait_for_timeout(300); pg.goto(URL + f"#{courses[0]}~intro"); pg.wait_for_timeout(500)
         ok(pg.locator("#lessons .lesson-body:not([hidden])").count() == 0 and "第 4 节" in pg.inner_text("#lessons .lcont"), f"[{tag}] 课程列表默认全部收起，顶上有「继续上次：第 4 节」")
         pg.goto(URL + f"#{bk}~s-0-0"); pg.wait_for_timeout(600)

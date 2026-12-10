@@ -211,6 +211,13 @@ button.book:hover .bk-title{color:var(--accent)}
 @media (max-width:560px){.lesson-body{padding-left:0}}
 .lesson-body p{margin:.9em 0}
 .lesson-body h4{font:600 17px/1.5 var(--f-zh);margin:2em 0 .4em}
+/* section headings fold like headings in an outliner: the chevron sits in the margin, shown on hover, on touch screens and while folded */
+.lsec>h4{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lsec>h4::before{content:'';position:absolute;left:-17px;top:.5em;width:6px;height:6px;border:solid var(--ink-3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);opacity:0}
+.lsec>h4:hover::before,.lsec>h4:focus-visible::before,.lsec.folded>h4::before{opacity:1}
+.lsec.folded>h4::before{transform:rotate(-45deg);left:-19px;top:.58em}
+.lsec.folded>h4::after{content:' …';color:var(--ink-3);font-weight:400}
+@media (hover:none){.lsec>h4::before{opacity:.6}}
 .lesson-body ul{padding-left:1.2em}
 .lesson-body li{margin:.4em 0}
 .lesson-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
@@ -1095,9 +1102,17 @@ function quizHtml(li,sec){
   }).join('')+(done?'<button class="btn qreset">重做这组题</button>':'')+'</div>';
 }
 function renderLessonHtml(l,li){
-  return l.html.replace(/\[\[(.*?)\]\]/g,(_,de)=>'<span class="ex"><span class="de" lang="'+C.P.lang+'">'+renderDe(de)+'</span> <button class="act" data-sayx="'+esc(plain(de).replace(/…/g,''))+'" aria-label="朗读">'+ICON.say+'</button></span>')
-    .replace(/\{\{quiz(?::([\w-]+))?\}\}/g,(_,sec)=>l.quiz?quizHtml(li,sec||null):'');
+  const parts=l.html.replace(/\[\[(.*?)\]\]/g,(_,de)=>'<span class="ex"><span class="de" lang="'+C.P.lang+'">'+renderDe(de)+'</span> <button class="act" data-sayx="'+esc(plain(de).replace(/…/g,''))+'" aria-label="朗读">'+ICON.say+'</button></span>')
+    .replace(/\{\{quiz(?::([\w-]+))?\}\}/g,(_,sec)=>l.quiz?quizHtml(li,sec||null):'').split('<h4>');
+  // every <h4> opens a section that can be folded; which ones are folded is remembered per lesson
+  const fs=new Set(S.own.get('folds',{})[lkey(l,li)]||[]);
+  return parts[0]+parts.slice(1).map((p,k)=>{ const e=p.indexOf('</h4>'), f=fs.has(k);
+    return '<section class="lsec'+(f?' folded':'')+'" data-fold="'+k+'"><h4 role="button" tabindex="0" aria-expanded="'+!f+'" data-linkok>'+p.slice(0,e)+'</h4><div class="lsec-b"'+(f?' hidden':'')+'>'+p.slice(e+5)+'</div></section>'; }).join('');
 }
+function toggleSec(h){ const sec=h.parentNode, body=h.nextElementSibling, f=!body.hidden, li=+sec.closest('.lesson').dataset.l, k=lkey(C.lessons[li],li);
+  body.hidden=f; sec.classList.toggle('folded',f); h.setAttribute('aria-expanded',!f);
+  const all=S.own.get('folds',{}), set=new Set(all[k]||[]); f?set.add(+sec.dataset.fold):set.delete(+sec.dataset.fold);
+  if(set.size) all[k]=[...set]; else delete all[k]; S.own.set('folds',all); }
 function renderLessons(){
   const m=C.meta, isBook=C.kind==='book', it=m.intro||{};
   $('#iEyebrow').textContent=it.eyebrow||''; $('#iH').textContent=it.h||m.title; $('#iP').textContent=it.p||'';
@@ -1123,6 +1138,8 @@ $('#lessons').addEventListener('click',e=>{
   if(e.target.closest('.lw')) return;
   const lc=e.target.closest('[data-lcont]');
   if(lc){ const i=+lc.dataset.lcont, last=S.own.get('lastL',null); openLesson(i, last&&last.i===i?last.off:0); return; }
+  const h4=e.target.closest('.lsec>h4');
+  if(h4){ if(!String(getSelection()).trim()) toggleSec(h4); return; }
   const head=e.target.closest('.lesson>button');
   if(head){ const body=head.nextElementSibling; const open=body.hidden; body.hidden=!open; head.setAttribute('aria-expanded',open); if(open) noteLesson(+head.parentNode.dataset.l,0); return; }
   const qo=e.target.closest('.qopt');
@@ -1135,6 +1152,7 @@ $('#lessons').addEventListener('click',e=>{
     const nx=art.nextElementSibling; if(nx){ nx.querySelector('.lesson-body').hidden=false; nx.querySelector('button').setAttribute('aria-expanded','true'); nx.scrollIntoView({block:'start'}); }
     else toast(C.kind==='course'?'基础课学完了！回书架挑一本书吧':'专题课学完了！去精读吧'); }
 });
+$('#lessons').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches('.lsec>h4')){ e.preventDefault(); toggleSec(e.target); } });
 // which lessons are open is page state, not part of the address: it travels with each step of the back stack,
 // so that coming back (from the dictionary, say) reopens them before the scroll position is restored
 function openLessons(){ const v=$('#v-intro'); return v&&!v.hidden?$$('#lessons .lesson').map((a,i)=>a.querySelector('.lesson-body').hidden?-1:i).filter(i=>i>=0):null; }
