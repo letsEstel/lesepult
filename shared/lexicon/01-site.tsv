@@ -20,6 +20,10 @@ infinitiv|der Infinitiv|N|名词 · 阳性 · 单数|不定式|动词的原形�
 partizipialattribut|das Partizipialattribut|N|名词 · 中性 · 单数|分词定语|用分词（常带一长串补充成分）放在名词前作定语：die von der Natur freigesprochenen Menschen。
 nomen|das Nomen|N|名词 · 中性 · 单数|名词|语法术语，也叫 Substantiv。
 genus|das Genus|N|名词 · 中性 · 单数|（语法）性|德语名词有三个性：阳性、阴性、中性。
+maskulinum|das Maskulinum|N|名词 · 中性 · 单数|阳性；阳性名词|语法术语，词典里缩写为 m.。冠词 der：der Mann。
+femininum|das Femininum|N|名词 · 中性 · 单数|阴性；阴性名词|语法术语，词典里缩写为 f.。冠词 die：die Frau。
+neutrum|das Neutrum|N|名词 · 中性 · 单数|中性；中性名词|语法术语，词典里缩写为 n.。冠词 das：das Kind。
+plural|der Plural|N|名词 · 阳性 · 单数|复数|语法术语，缩写为 Pl.。单数是 Singular。复数不分性，冠词都是 die：die Kinder。
 nominativ|der Nominativ|N|名词 · 阳性 · 单数|主格（第一格）|问 wer? was?：谁、什么在做。
 akkusativ|der Akkusativ|N|名词 · 阳性 · 单数|宾格（第四格）|问 wen? was?：动作的对象。
 dativ|der Dativ|N|名词 · 阳性 · 单数|与格（第三格）|问 wem?：给谁、对谁；也跟在 mit、von、zu、aus 等介词后。

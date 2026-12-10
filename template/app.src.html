@@ -197,7 +197,7 @@ button.book:hover .bk-title{color:var(--accent)}
 
 /* ---- lessons ---- */
 .lessons{display:grid;padding-bottom:72px;max-width:calc(var(--measure) + 4rem);border-top:1px solid var(--rule)}
-.lesson{border-bottom:1px solid var(--rule)}
+.lesson{border-bottom:1px solid var(--rule);min-width:0}
 .lesson>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.4rem 1fr auto;gap:14px;align-items:baseline;width:100%;padding:16px 0;cursor:pointer}
 .lesson>button:hover .lt{color:var(--accent)}
 .lesson>button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -230,6 +230,7 @@ td .ex,dt .ex{display:inline;margin:0;padding:0;border:0}
 .tbl th,.tbl td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
 .tbl thead th{font:500 12.5px var(--f-ui);color:var(--ink-3);border-bottom-color:var(--ink-3)}
 .tbl th small{font:400 11.5px var(--f-ui);color:var(--ink-3)}
+@media (max-width:560px){.tbl th,.tbl td{padding:8px 7px}}
 .case-tbl td{font:17px var(--f-de);text-align:center}
 .case-tbl td.hot{background:var(--sheet-2);font-weight:600}
 .case-tbl{max-width:520px}
