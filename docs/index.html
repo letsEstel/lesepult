@@ -325,6 +325,25 @@ td .ex,dt .ex{display:inline;margin:0;padding:0;border:0}
 .legend span::before{content:"";display:inline-block;width:12px;height:2px;margin-right:4px;vertical-align:middle;background:currentColor}
 .reader{display:grid;gap:48px;padding-block:28px 96px}
 @media (min-width:1024px){.reader{grid-template-columns:minmax(0,var(--measure)) minmax(280px,320px);justify-content:space-between}}
+/* 左右对照（≥900px）：原文在左、译文在右，一句对一句；语法、注解和按钮横跨两栏。
+   窗口不够宽（<1360px）时收起右侧词卡栏，点词时词卡浮在右下角。 */
+#tgPar{display:none}
+@media (min-width:900px){
+  #tgPar{display:inline-flex}
+  body.par .wrap{max-width:1360px}
+  body.par .reader{grid-template-columns:minmax(0,1fr)}
+  body.par .slip-col{display:none}
+  body.par .sent{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:36px;align-items:start}
+  body.par .sent>*{grid-column:1/-1}
+  body.par .sent>.sent-num{grid-row:1}
+  body.par .sent>.de{grid-column:1;grid-row:2}
+  body.par .sent>.zh{grid-column:2;grid-row:2;display:block!important;margin:0;padding:.35em 0 0;border:0;background:none;font-size:15.5px;line-height:1.95}
+  body.par .sent [data-a="zh"],body.par #tgZh{display:none}
+}
+@media (min-width:1360px){
+  body.par .reader{grid-template-columns:minmax(0,1fr) minmax(260px,300px)}
+  body.par .slip-col{display:block}
+}
 .para{margin-bottom:48px;scroll-margin-top:170px}
 .para-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid var(--rule)}
 .para-h h3{font:600 19px/1.45 var(--f-zh);margin:0}
@@ -746,6 +765,7 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
         <button class="tg" id="tgGloss" aria-pressed="false">行间释义</button>
         <button class="tg" id="tgColor" aria-pressed="false">语法着色</button>
         <button class="tg" id="tgZh" aria-pressed="false">全部译文</button>
+        <button class="tg" id="tgPar" aria-pressed="false" title="原文在左，译文在右，一句对一句">左右对照</button>
         <button class="tg play" id="tgPlay" title="从屏幕上的这一句开始，逐句朗读全文">听全文</button>
         <span class="fz"><button class="tg sq" id="fzDown" aria-label="缩小字号">A−</button><button class="tg sq" id="fzUp" aria-label="放大字号">A+</button></span>
         <div class="legend" id="legend"></div>
@@ -949,10 +969,10 @@ function loadState(){
   const legacy=C.meta.legacyOrder||C.lessons.map(lkey), old=v=>typeof v==='number'?legacy[v]:v;
   const q2=own.get('quiz2',null), quiz=own.get('quiz3',null)||(q2?Object.fromEntries(Object.entries(q2).map(([k,v])=>[legacy[+k]??k,v])):{});
   S={own,data, ok:new Set(data.get('ok',[])), saved:data.get('saved',[]), lessons:new Set(own.get('lessons',[]).map(old).filter(x=>x!=null)), quiz,
-     gloss:UI.get('gloss',true), color:UI.get('color',false), zhAll:UI.get('zhAll',false), scale:UI.get('scale',1)};
+     gloss:UI.get('gloss',true), color:UI.get('color',false), zhAll:UI.get('zhAll',false), scale:UI.get('scale',1), par:UI.get('par',false)};
 }
 const persist=()=>{ S.data.set('ok',[...S.ok]); S.data.set('saved',S.saved); S.own.set('lessons',[...S.lessons]); S.own.set('quiz3',S.quiz);
-  UI.set('gloss',S.gloss); UI.set('color',S.color); UI.set('zhAll',S.zhAll); UI.set('scale',S.scale); };
+  UI.set('gloss',S.gloss); UI.set('color',S.color); UI.set('zhAll',S.zhAll); UI.set('scale',S.scale); UI.set('par',S.par); };
 
 const resolve=(w,k)=>resolveWith(C,w,k);
 function caseText(cs){ const P=C.P, c=cs[0], g=cs[1]; return (g===P.plural?P.genders[g]:P.genders[g]+' · 单数')+' · '+P.cases[c].name+'（'+P.cases[c].num+'）'; }
@@ -1225,9 +1245,11 @@ function applyToggles(){
   $$('.reader .de').forEach(d=>{ d.classList.toggle('gloss',S.gloss); d.classList.toggle('color',S.color); });
   $('#tgGloss').setAttribute('aria-pressed',S.gloss); $('#tgColor').setAttribute('aria-pressed',S.color); $('#tgZh').setAttribute('aria-pressed',S.zhAll);
   $('#legend').classList.toggle('on',S.color);
+  document.body.classList.toggle('par',!!S.par); $('#tgPar').setAttribute('aria-pressed',!!S.par);
 }
 $('#tgGloss').onclick=()=>{S.gloss=!S.gloss;persist();applyToggles()};
 $('#tgColor').onclick=()=>{S.color=!S.color;persist();applyToggles()};
+$('#tgPar').onclick=()=>{S.par=!S.par;persist();applyToggles()};
 $('#tgZh').onclick=()=>{S.zhAll=!S.zhAll;persist();applyToggles();$$('.sent').forEach(a=>{a.querySelector('.zh').hidden=!S.zhAll;a.querySelector('[data-a="zh"]').setAttribute('aria-pressed',S.zhAll)})};
 const setScale=v=>{S.scale=Math.min(1.5,Math.max(.85,Math.round(v*100)/100));document.documentElement.style.setProperty('--scale',S.scale);persist()};
 $('#fzUp').onclick=()=>setScale(S.scale+.1); $('#fzDown').onclick=()=>setScale(S.scale-.1);
@@ -1313,7 +1335,7 @@ function openWord(r, surface, sid, el, fromSlip){
   if(el && !el.closest('#sheet,#slipDesk')){ el.classList.add('on'); if(r.id && el.classList.contains('w')) $$('#text .w[data-id="'+CSS.escape(r.id)+'"]').forEach(x=>{ if(x!==el) x.classList.add('same'); }); }
   const html=slipHtml(r,surface,sid,el);
   $('#slipDesk').innerHTML=html; $('#slipMob').innerHTML=html;
-  if(!matchMedia('(min-width:1024px)').matches || $('#v-read').hidden){
+  if(!matchMedia('(min-width:1024px)').matches || $('#v-read').hidden || (S.par && !matchMedia('(min-width:1360px)').matches)){
     if(!sheetOpen()){ $('#sheet').classList.add('open'); if(NAV.hist){ try{ history.pushState({t:NAV.cur,i:NAV.stack.length,sheet:1},'','#'+NAV.cur); NAV.sheetEntry=true; }catch(e){} } }
     $('#sheet').scrollTop=0;
   }

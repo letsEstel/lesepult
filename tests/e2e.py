@@ -252,6 +252,21 @@ with sync_playwright() as p:
             ok("读到第 2 章" in pg.inner_text("#mineList") and "sehen" in pg.inner_text("#mineSaved"), f"[{tag}] 我的文本：记住读到哪一章，生词本里有 sah → sehen")
             pg.locator("[data-mdel]").first.click(); pg.wait_for_timeout(600)
             ok(pg.locator(".m-row").count() == 0, f"[{tag}] 我的文本：删除")
+        pg.goto(URL + f"#{bk}~read"); pg.wait_for_timeout(500)
+        if vp["width"] >= 900:
+            pg.click("#tgPar"); pg.wait_for_timeout(200)
+            geo = pg.evaluate("""()=>{ const s=document.querySelector('#text .sent'), d=s.querySelector('.de').getBoundingClientRect(), z=s.querySelector('.zh');
+                const r=z.getBoundingClientRect(); return {on:document.body.classList.contains('par'), vis:getComputedStyle(z).display!=='none' && r.height>0, right:r.left>=d.right-1, top:Math.abs(r.top-d.top)<40}; }""")
+            ok(geo["on"] and geo["vis"] and geo["right"] and geo["top"], f"[{tag}] 左右对照：原文在左、译文在右并排 {geo}")
+            pg.locator("#text .w").nth(2).click(); pg.wait_for_timeout(250)
+            ok(pg.evaluate("document.querySelector('#sheet').classList.contains('open')"), f"[{tag}] 左右对照（窗口 <1360px）：点词时词卡浮出")
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+            pg.reload(); pg.wait_for_timeout(500)
+            ok(pg.evaluate("document.body.classList.contains('par')") and pg.get_attribute("#tgPar", "aria-pressed") == "true", f"[{tag}] 左右对照：刷新后仍保持")
+            pg.click("#tgPar"); pg.wait_for_timeout(150)
+            ok(not pg.evaluate("document.body.classList.contains('par')") and pg.locator("#text .zh:visible").count() == 0, f"[{tag}] 再点一次：回到单栏，译文收起")
+        else:
+            ok(not pg.is_visible("#tgPar"), f"[{tag}] 窄屏不显示「左右对照」按钮")
         ok(not errs, f"[{tag}] 无脚本错误" + (f"：{errs[:3]}" if errs else ""))
         ctx.close()
     b.close()
