@@ -28,6 +28,20 @@ AUDIT = r"""() => {
     for(const w of n.data.match(/[A-Za-zÀ-ÖØ-öø-ÿẞ]{2,}/g)||[]) bad[w]=(bad[w]||0)+1; }
   return Object.keys(bad); }"""
 
+# every colour in use on the visible page that is neither pure black, pure white nor transparent (and any half-transparency)
+TWO_COLOURS = r"""() => {
+  const pure=/^(rgba\(0, 0, 0, 0\)|transparent|rgb\(0, 0, 0\)|rgb\(255, 255, 255\))$/, bad=new Set();
+  const look=(e,ps)=>{ const s=getComputedStyle(e,ps); if(ps ? s.content==='none'||s.content==='normal' : !e.getClientRects().length) return;
+    const who=e.tagName.toLowerCase()+'.'+(e.className.baseVal??e.className)+(ps||''), see=(k,c)=>{ if(!pure.test(c)) bad.add(who+' '+k+' '+c); };
+    see('color',s.color); see('background',s.backgroundColor);
+    for(const d of ['Top','Right','Bottom','Left']) if(s['border'+d+'Width']!=='0px') see('border',s['border'+d+'Color']);
+    if(s.outlineStyle!=='none') see('outline',s.outlineColor);
+    if(s.textDecorationLine!=='none') see('underline',s.textDecorationColor);
+    for(const c of (s.boxShadow+s.backgroundImage).match(/rgba?\([^)]*\)/g)||[]) see('shadow/image',c);
+    if(+s.opacity>0 && +s.opacity<1) bad.add(who+' opacity '+s.opacity); };
+  document.querySelectorAll('body,body *:not(script):not(style)').forEach(e=>{ look(e,null); look(e,'::before'); look(e,'::after'); });
+  return [...bad]; }"""
+
 fails, log = 0, []
 def ok(cond, msg):
     global fails
@@ -154,7 +168,7 @@ with sync_playwright() as p:
                 ok(pg.locator(f'.book[data-route="{cb}~home"] .bk-last').count() == 1, f"[{tag}] 书架封面显示「上次读到」")
         pg.goto(URL + "#lib"); pg.wait_for_timeout(300)
         pg.click("#themeBtn"); pg.wait_for_timeout(150)
-        ok(pg.locator("#themeMenu .th-opt").count() == 7, f"[{tag}] 配色菜单：自动 / 白天 / 夜读 + 4 套旧主题")
+        ok(pg.locator("#themeMenu .th-opt").count() == 9, f"[{tag}] 配色菜单：自动 / 白天 / 夜读 / 纯白 / 纯黑 + 4 套旧主题")
         pg.click('#themeMenu .th-opt[data-theme="dark"]'); pg.wait_for_timeout(150)
         bg = pg.evaluate("getComputedStyle(document.body).backgroundColor")
         ok(pg.evaluate("document.documentElement.dataset.theme") == "dark" and pg.is_hidden("#themeMenu"), f"[{tag}] 选「夜读」生效（背景 {bg}），菜单关闭")
@@ -164,6 +178,19 @@ with sync_playwright() as p:
         ok(pg.is_hidden("#themeMenu"), f"[{tag}] 再点一次按钮关闭菜单")
         pg.click("#themeBtn"); pg.click('#themeMenu .th-opt[data-theme="wabi"]'); pg.wait_for_timeout(100)
         ok(pg.evaluate("document.documentElement.dataset.theme") == "wabi", f"[{tag}] 旧主题「侘寂」仍可选")
+        # 纯白 / 纯黑: nothing on the page may be painted in anything but pure black and pure white
+        for th, name, paper in (("bw", "纯白", "rgb(255, 255, 255)"), ("bw-dark", "纯黑", "rgb(0, 0, 0)")):
+            pg.click("#themeBtn"); pg.click(f'#themeMenu .th-opt[data-theme="{th}"]'); pg.wait_for_timeout(100)
+            seen = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+            stray = pg.evaluate(TWO_COLOURS)
+            for route in (f"{bk}~home", f"{bk}~read", f"{bk}~vocab", f"{courses[0]}~intro-4"):
+                pg.goto(URL + "#" + route); pg.wait_for_timeout(700)
+                if route.endswith("~read") and pg.locator("#text .w[data-c]").count():
+                    pg.locator("#text .w[data-c]").first.click(); pg.wait_for_timeout(200)
+                stray += pg.evaluate(TWO_COLOURS)
+                pg.evaluate("document.querySelector('#sheet.open .sheet-x')?.click()"); pg.wait_for_timeout(100)
+            ok(seen == paper and not stray, f"[{tag}] 「{name}」只有黑白两色 {sorted(set(stray))[:6] or ''}")
+            pg.goto(URL + "#lib"); pg.wait_for_timeout(300)
         pg.click("#themeBtn"); pg.click('#themeMenu .th-opt[data-theme=""]'); pg.wait_for_timeout(100)
         ok(pg.evaluate("document.documentElement.hasAttribute('data-theme')") is False, f"[{tag}] 选「自动」恢复跟随系统")
         if (page.parent / "wb" / "meta.json").exists():

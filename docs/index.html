@@ -48,6 +48,14 @@
   --rule:#2a2c2e; --rule-2:#3c3e41; --accent:#8fb3d9; --accent-soft:#1f2a36;
   --c-n:#8bb0ef; --c-a:#ee9a82; --c-d:#7fcca4; --c-g:#ddb867; --c-v:#c4a3e6; color-scheme:dark}
 :root[data-theme="light"]{color-scheme:light}
+/* 纯白 / 纯黑: two colours and nothing else, like a page of an e-book. What colour or grey says elsewhere is said here
+   by line, weight and inversion; those rules are at the end of this style sheet ("纯白 / 纯黑"). */
+:root[data-theme="bw"]{--paper:#ffffff; --ink:#000000; color-scheme:light}
+:root[data-theme="bw-dark"]{--paper:#000000; --ink:#ffffff; color-scheme:dark}
+:root[data-theme^="bw"]{
+  --sheet:var(--paper); --sheet-2:var(--paper); --ink-2:var(--ink); --ink-3:var(--ink);
+  --rule:transparent; --rule-2:var(--ink); --accent:var(--ink); --accent-soft:var(--paper);
+  --c-n:var(--ink); --c-a:var(--ink); --c-d:var(--ink); --c-g:var(--ink); --c-v:var(--ink)}
 /* Older themes, kept as options (not defaults). They bring their own palette, and their accent colours more of the page;
    纸本 also lets each book use its own accent (set in setBookStyle). */
 :root[data-theme="paper"]{
@@ -118,10 +126,10 @@ a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
 .prog{height:2px;background:transparent}
 .prog i{display:block;height:100%;width:0;background:var(--accent)}
 
-/* theme menu: automatic / day / night only */
+/* theme menu */
 .theme-btn{margin-left:auto}
 .tabs:not([hidden]) ~ .theme-btn{margin-left:0}
-.theme-menu{position:absolute;right:20px;top:calc(100% + 4px);z-index:40;width:min(260px,calc(100vw - 40px));background:var(--paper);border:1px solid var(--rule-2);border-radius:8px;padding:4px}
+.theme-menu{position:absolute;right:20px;top:calc(100% + 4px);z-index:40;width:min(260px,calc(100vw - 40px));background:var(--paper);border:1px solid var(--rule-2);border-radius:8px;padding:4px;max-height:calc(100vh - 72px);overflow:auto;overscroll-behavior:contain}
 @media (min-width:720px){.theme-menu{right:32px}}
 .theme-menu h4{font:500 12px var(--f-ui);color:var(--ink-3);margin:6px 10px 2px}
 .theme-menu .th-opt+h4{border-top:1px solid var(--rule);margin:6px 0 2px;padding:10px 10px 0}
@@ -676,12 +684,77 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 .wbp-body .wb-head h2{font-size:28px}
 .wbp-body .wb-ent{margin-top:14px}
 @media (max-width:1023px){body.wbpop-on{overflow:hidden}}
+
+/* ---- 纯白 / 纯黑 ----
+   No grey and no tint, so every state that used one gets a form of its own:
+   can be tapped = underline; chosen = inverted; the same word elsewhere = boxed; the four cases = four kinds of line.
+   Hairlines between items are gone (--rule is transparent): white space separates them. */
+:root[data-theme^="bw"]{accent-color:var(--ink);scrollbar-color:var(--ink) var(--paper)}
+:root[data-theme^="bw"] ::selection{background:var(--ink);color:var(--paper)}
+:root[data-theme^="bw"] ::placeholder{color:var(--ink);opacity:1}
+:root[data-theme^="bw"] ::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:13px;height:13px;cursor:pointer;background:linear-gradient(45deg,transparent 46%,var(--ink) 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,var(--ink) 46% 54%,transparent 54%)}
+:root[data-theme^="bw"] :is(.top,.read-tools,.wbp-bar){border-bottom-color:var(--ink)}
+:root[data-theme^="bw"] footer{border-top-color:var(--ink)}
+:root[data-theme^="bw"] .theme-menu .th-opt+h4{border-top-color:var(--ink)}
+:root[data-theme^="bw"] dialog.fb::backdrop{background:transparent}
+/* can be tapped */
+:root[data-theme^="bw"] :is(.lib-cont>span,.lcont>span,.bk-last,.chbar .ch-cur span,.form-b,.occ button,.wb-audio,.wb-src,.sl-wb,.wbp-full,.m-del){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+:root[data-theme^="bw"] .lw{text-decoration:none}
+@media (hover:hover){
+  :root[data-theme^="bw"] :is(.lw:not(.on):hover,.wbw:hover,.course-card:hover b,button.book:hover .bk-title,.lesson>button:hover .lt,.ch-row:not(.planned):hover .ch-t b,.basics-link:hover b,.vrow:hover .f,.wb-row:hover b,.m-open:hover b){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+  :root[data-theme^="bw"] :is(.icon-btn,.back,.tg,.act,.btn,.qopt:not([disabled]),.pchip:not(.cur)):hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  :root[data-theme^="bw"] .btn.pri:hover{background:var(--paper);color:var(--ink)}
+  :root[data-theme^="bw"] .w:not(.on,.speaking):hover .wd{outline:1px solid var(--ink)}
+}
+:root[data-theme^="bw"] .th-opt:is(:hover,:focus-visible){outline:1px solid var(--ink);outline-offset:-1px}
+/* chosen, current */
+:root[data-theme^="bw"] .tab[aria-selected="true"]{font-weight:600}
+:root[data-theme^="bw"] .pchip.cur{background:var(--ink);color:var(--paper)}
+:root[data-theme^="bw"] .pchip.cur i{background:var(--paper)}
+:root[data-theme^="bw"] .act[aria-pressed="true"]{font-weight:600}
+:root[data-theme^="bw"] .pl-btns [aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+:root[data-theme^="bw"] .w.same .wd{outline:1px solid var(--ink)}
+:root[data-theme^="bw"] .w.speaking .wd{background:var(--ink);color:var(--paper)}
+:root[data-theme^="bw"] .m-s.playing{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}
+/* no half-tones */
+:root[data-theme^="bw"] :is(.qopt[disabled],.act .c){opacity:1}
+@media (hover:none){:root[data-theme^="bw"] .lsec>h4::before{opacity:1}}
+:root[data-theme^="bw"] body.loading main{opacity:1}
+:root[data-theme^="bw"] body.loading .prog{background:var(--ink)}
+/* bars at the side and tables: thin, as printed */
+:root[data-theme^="bw"] :is(.ex,.tip,.gap,.wb-zh,.wb-sx,.empty){border-left-width:1px}
+:root[data-theme^="bw"] :is(td,dt) .ex{border:0}
+:root[data-theme^="bw"] :is(.tbl,.mini){border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+:root[data-theme^="bw"] :is(.tbl thead th,.tbl tr:last-child>*,.mini tr:last-child>*){border-bottom-color:var(--ink)}
+/* grammar: 主格 a line, 宾格 a thick line, 与格 dashes, 属格 dots; the finite verb is bold, infinitives and participles italic */
+:root[data-theme^="bw"] .de.color .w[data-c] .wd{box-shadow:none;text-decoration:underline var(--ink);text-underline-offset:.26em;text-decoration-skip-ink:none}
+:root[data-theme^="bw"] .de.color .w[data-c="n"] .wd{text-decoration-style:solid;text-decoration-thickness:1px}
+:root[data-theme^="bw"] .de.color .w[data-c="a"] .wd{text-decoration-style:solid;text-decoration-thickness:3px}
+:root[data-theme^="bw"] .de.color .w[data-c="d"] .wd{text-decoration-style:dashed;text-decoration-thickness:1.5px}
+:root[data-theme^="bw"] .de.color .w[data-c="g"] .wd{text-decoration-style:dotted;text-decoration-thickness:2px}
+:root[data-theme^="bw"] .de.color .w[data-v="2"] .wd{font-style:italic}
+:root[data-theme^="bw"] .legend span::before{height:0;width:16px;background:none;border-top:0 solid var(--ink)}
+:root[data-theme^="bw"] .legend .c-n::before{border-top-width:1px}
+:root[data-theme^="bw"] .legend .c-a::before{border-top-width:3px}
+:root[data-theme^="bw"] .legend .c-d::before{border-top:1.5px dashed var(--ink)}
+:root[data-theme^="bw"] .legend .c-g::before{border-top:2px dotted var(--ink)}
+:root[data-theme^="bw"] .legend .c-v{font-weight:600}
+:root[data-theme^="bw"] .legend .c-v::before{display:none}
+:root[data-theme^="bw"] .role[data-c="n"]{border-top-width:1px}
+:root[data-theme^="bw"] .role[data-c="a"]{border-top-width:3px}
+:root[data-theme^="bw"] .role[data-c="d"]{border-top-style:dashed}
+:root[data-theme^="bw"] .role[data-c="g"]{border-top-style:dotted}
+:root[data-theme^="bw"] .role[data-c="v"]{border-top-style:double;border-top-width:3px}
+:root[data-theme^="bw"] .sl-why{border-left-width:1px}
+:root[data-theme^="bw"] .sl-why[data-c="a"]{border-left-width:3px}
+:root[data-theme^="bw"] .sl-why[data-c="d"]{border-left:2px dashed var(--ink)}
+:root[data-theme^="bw"] .sl-why[data-c="g"]{border-left:2px dotted var(--ink)}
 :root{--f-de:"Literata",Georgia,"Times New Roman",serif;--f-frak:"UnifrakturMaguntia","Literata",Georgia,serif;--f-zh:"Noto Serif SC","Songti SC","STSong","SimSun",serif}
 </style>
 </head>
 <body>
 
-<script data-theme-init>try{var t=JSON.parse(localStorage.getItem('reader.ui.theme')||'""');if(['light','dark','paper','wabi','roma','aka'].indexOf(t)>=0)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script data-theme-init>try{var t=JSON.parse(localStorage.getItem('reader.ui.theme')||'""');if(['light','dark','bw','bw-dark','paper','wabi','roma','aka'].indexOf(t)>=0)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <header class="top">
   <div class="wrap top-in">
     <button class="back" id="backBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="bk-pre">返回</span><span id="backLbl"></span></button>
@@ -2285,6 +2358,8 @@ const THEMES=[
   {id:'', name:'自动', desc:'跟随系统：白天用白底，夜里用夜读'},
   {id:'light', name:'白天', desc:'白底黑字，一个点缀色'},
   {id:'dark', name:'夜读', desc:'深底浅字，适合晚上'},
+  {id:'bw', name:'纯白', desc:'电子书：白底黑字，没有别的颜色'},
+  {id:'bw-dark', name:'纯黑', desc:'电子书：黑底白字，没有别的颜色'},
   {id:'paper', old:1, name:'纸本', desc:'冷白纸、普鲁士蓝，每本书有自己的主色'},
   {id:'wabi', old:1, name:'侘寂', desc:'米灰与陶土色，低饱和，安静克制'},
   {id:'roma', old:1, name:'罗马', desc:'石灰华与庞贝红，标题用碑铭体', font:'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&display=swap'},
