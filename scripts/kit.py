@@ -109,7 +109,7 @@ class Book:
                 yield f"{pre}§{sec.get('k', pi)}.{si+1}", s.get("de", "")
         for li, l in enumerate(self.lessons):
             for m in re.finditer(r"\[\[(.*?)\]\]", l.get("html", "")):
-                yield f"lesson {li+1}", m.group(1)
+                yield f"lesson {li+1}", m.group(1).split("||")[0]   # [[German||translation]]
             for qi, q in enumerate(l.get("quiz", []) or []):
                 yield f"lesson {li+1} quiz {qi+1}", q.get("de", "")
 
@@ -250,7 +250,11 @@ _PROFILE_SKIP = {"_about", "lang", "tts", "letters", "keyPattern", "css", "when"
                  "taggedPos", "contentPos", "posFilter", "caseOrder", "genderOrder", "plural", "governors"}
 
 
+NOLINK = re.compile(r"<(\w+) data-nolink>.*?</\1>")   # English words in a lesson: shown, not linked
+
+
 def visible_words(s):
+    s = NOLINK.sub(" ", s)
     s = re.sub(r"\[\[.*?\]\]|\{\{[^}]*\}\}|<[^>]+>|&\w+;", " ", s)
     return WORD.findall(s)
 
@@ -312,7 +316,7 @@ def zone_strings(lib):
         for li, l in enumerate(it.lessons):
             yield z, f"{z} lesson {li+1}", f"{l.get('t', '')} {l.get('de', '')} {l.get('html', '')}"
             for q in l.get("quiz", []) or []:
-                yield z, f"{z} lesson {li+1} quiz {q.get('id')}", " ".join(q.get("opts", [])) + " " + q.get("why", "")
+                yield z, f"{z} lesson {li+1} quiz {q.get('id')}", " ".join(q.get("opts", [])) + " " + q.get("why", "") + " " + q.get("zh", "")
         if it.kind == "book":
             for k, v in it.lex.items():
                 yield z, f"{z} lexicon {k}", " ".join(v)
@@ -387,6 +391,7 @@ def build_dict(lib):
 
 def chains(text):
     """tokenise like the browser does: hyphen/·-joined chains, tried whole first, then part by part"""
+    text = NOLINK.sub(" ", text)
     text = re.sub(r"\[\[.*?\]\]|\{\{[^}]*\}\}|\{\w+\}|<[^>]+>|&\w+;", " ", text)
     for m in re.finditer(r"(-?)([A-Za-zÀ-ÖØ-öø-ÿẞſ]+(?:[-·][A-Za-zÀ-ÖØ-öø-ÿẞſ]+)*)(-?)", text.replace("ſ", "s")):
         yield m.group(1), m.group(2), m.group(3)

@@ -170,7 +170,7 @@
    }
   },
   {
-   "name": "ein 类（不定冠词、物主代词、kein）",
+   "name": "ein 类（不定冠词、物主冠词、kein）",
    "when": {
     "lemmaStem": {
      "ein": "ein",

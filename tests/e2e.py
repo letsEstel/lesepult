@@ -114,6 +114,10 @@ with sync_playwright() as p:
         q = pg.locator("#lessons .lesson:nth-child(4) .qopt").first
         q.click(); pg.wait_for_timeout(150)
         ok(pg.locator("#lessons .lesson:nth-child(4) .qwhy").count() >= 1, f"[{tag}] 基础课练习可作答")
+        # which place the right answer is shown in, over every question of the course: not always the first
+        firsts = pg.evaluate("[...document.querySelectorAll('#lessons .quiz')].flatMap(b=>{const Q=LIB.courses[0].lessons[+b.dataset.q].quiz; return [...b.querySelectorAll('.qi')].map(q=>{const o=q.querySelector('.qopt'); return Q.find(x=>x.id===o.dataset.qi).ans===+o.dataset.o})})")
+        ok(len(firsts) < 20 or sum(firsts) / len(firsts) < .6, f"[{tag}] 练习选项打乱顺序：{sum(firsts)} / {len(firsts)} 题的答案排在第一个")
+        ok(pg.evaluate("[...document.querySelectorAll('#lessons .ex')].every(e=>!!e.querySelector('.exz')===false||!e.classList.contains('in'))"), f"[{tag}] 带译文的例句自成一段")
         sec = pg.locator('#lessons .lesson[data-l="3"] .lsec').nth(1)
         sec.locator("h4").click(position={"x": 4, "y": 6}); pg.wait_for_timeout(100)
         folded = sec.locator(".lsec-b").is_hidden() and sec.locator("h4").get_attribute("aria-expanded") == "false"

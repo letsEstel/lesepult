@@ -236,7 +236,18 @@ button.book:hover .bk-title{color:var(--accent)}
 /* examples: the accent's third and last job */
 .ex{display:block;margin:14px 0;padding:2px 0 2px 16px;border-left:2px solid var(--accent)}
 td .ex,dt .ex{display:inline;margin:0;padding:0;border:0}
-.ex .de{margin:0}
+td .ex .de,td .ex .dx{font-size:1.1em}
+.ex .de,.ex .dx{margin:0;font:400 calc(1.2rem * var(--scale))/1.7 var(--f-de)}
+.ex .exz{display:block;font:15px/1.75 var(--f-zh);color:var(--ink-2)}
+.ex .w.tgt .wd,.ex .dx b{font-weight:700}
+.ex.in{display:inline;margin:0;padding:0;border:0}
+.ex.in .de,.ex.in .dx{font-size:1.05em;line-height:inherit}
+.ex .nb{white-space:nowrap}
+.ex .act{margin-left:2px}
+:not(td)>.ex.in .act{display:none}
+.sum{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule-2);margin:18px 0;padding:10px 0}
+.sum .eq{font:600 calc(1.35rem * var(--scale))/1.6 var(--f-de);margin:0}
+.sum p{margin:.2em 0}
 .tip{border-left:2px solid var(--rule-2);padding:2px 0 2px 16px;margin:16px 0;font-size:15px;color:var(--ink-2)}
 .formula{font-family:var(--f-de);padding:8px 0 8px 16px;border-left:2px solid var(--rule)}
 .kbd{font:12px var(--f-ui);border:1px solid var(--rule-2);border-radius:3px;padding:0 5px}
@@ -299,6 +310,7 @@ td .ex,dt .ex{display:inline;margin:0;padding:0;border:0}
 .qopt.wrong{opacity:1;color:var(--ink-3);text-decoration:line-through}
 .qwhy{margin-top:8px;font:14.5px/1.85 var(--f-zh);color:var(--ink-2)}
 .qwhy b{font:600 14px var(--f-ui);color:var(--ink)}
+.qwhy .qzh{display:block;margin-top:2px}
 .qreset{justify-self:start;margin-top:10px}
 
 /* ---- reader ---- */
@@ -712,7 +724,7 @@ footer{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
 :root[data-theme^="bw"] body.loading .prog{background:var(--ink)}
 /* bars at the side and tables: thin, as printed */
 :root[data-theme^="bw"] :is(.ex,.tip,.gap,.wb-zh,.wb-sx,.empty){border-left-width:1px}
-:root[data-theme^="bw"] :is(td,dt) .ex{border:0}
+:root[data-theme^="bw"] :is(td .ex,dt .ex,.ex.in){border:0}
 :root[data-theme^="bw"] :is(.tbl,.mini){border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 :root[data-theme^="bw"] :is(.tbl thead th,.tbl tr:last-child>*,.mini tr:last-child>*){border-bottom-color:var(--ink)}
 /* grammar: 主格 a line, 宾格 a thick line, 与格 dashes, 属格 dots; the finite verb is bold, infinitives and participles italic */
@@ -1184,28 +1196,46 @@ function renderChapterList(){
 }
 
 /* ---------- lessons & quizzes ---------- */
+// options are shown in a fixed shuffled order (seeded by the question id), so the right answer is not always the first; answers are stored by their index in the data
+function optOrder(it){ let h=7; for(const c of it.id+it.de) h=(h*31+c.charCodeAt(0))>>>0;
+  const o=it.opts.map((_,i)=>i); for(let i=o.length-1;i>0;i--){ h=(h*1103515245+12345)>>>0; const j=(h>>>16)%(i+1); [o[i],o[j]]=[o[j],o[i]]; } return o; }
 function quizHtml(li,sec){
   const q=(C.lessons[li].quiz||[]).filter(it=>sec==null||it.sec===sec);
   const st=S.quiz[lkey(C.lessons[li],li)]||{};
   const n=q.length, done=q.filter(it=>st[it.id]!=null).length, right=q.filter(it=>st[it.id]===it.ans).length;
   return '<div class="quiz" data-q="'+li+'" data-sec="'+esc(sec||'')+'"><div class="qscore">'+(done?'已答 '+done+' / '+n+' · 答对 '+right:'共 '+n+' 题')+'</div>'+q.map(it=>{
     const a=st[it.id]; const answered=a!=null;
-    return '<div class="qi"><p class="de" lang="'+C.P.lang+'">'+renderDe(it.de)+'</p><div class="qopts">'+it.opts.map((o,oi)=>'<button class="qopt'+(answered&&oi===it.ans?' right':'')+(answered&&oi===a&&a!==it.ans?' wrong':'')+'" data-qi="'+esc(it.id)+'" data-o="'+oi+'"'+(answered?' disabled':'')+'>'+esc(o)+'</button>').join('')+'</div>'+
-    (answered?'<div class="qwhy '+(a===it.ans?'ok':'no')+'"><b>'+(a===it.ans?'对了。':'正确答案是'+esc(it.opts[it.ans])+'。')+'</b> '+esc(it.why)+'</div>':'')+'</div>';
+    return '<div class="qi"><p class="de" lang="'+C.P.lang+'">'+renderDe(it.de)+'</p><div class="qopts">'+optOrder(it).map(oi=>[it.opts[oi],oi]).map(([o,oi])=>'<button class="qopt'+(answered&&oi===it.ans?' right':'')+(answered&&oi===a&&a!==it.ans?' wrong':'')+'" data-qi="'+esc(it.id)+'" data-o="'+oi+'"'+(answered?' disabled':'')+'>'+esc(o)+'</button>').join('')+'</div>'+
+    (answered?'<div class="qwhy '+(a===it.ans?'ok':'no')+'"><b>'+(a===it.ans?'对了。':'正确答案：'+esc(it.opts[it.ans])+'。')+'</b> '+esc(it.why)+(it.zh?'<span class="qzh">'+esc(it.zh)+'</span>':'')+'</div>':'')+'</div>';
   }).join('')+(done?'<button class="btn qreset">重做这组题</button>':'')+'</div>';
 }
+/* Examples in lessons: [[…]] is German from the source book (annotated, each word opens its card); ((…)) is any other German
+   (may contain <b>; its words are looked up in the site dictionary). "||中文" adds the translation underneath.
+   With a translation, or standing alone, an example is a block; in the middle of a sentence it stays in the line. */
+function exHtml(m,ann,free,off,all){
+  const [de,zh]=(ann!=null?ann:free).split('||');
+  const before=all.slice(0,off).trimEnd(), after=all.slice(off+m.length).trimStart()[0];
+  const alone=(!before||/[\])]$/.test(before)||/>$/.test(before)&&!/<\/(b|i|em|small|span)>$/.test(before))&&(!after||/[<[({\u4e00-\u9fff]/.test(after));
+  const txt=ann!=null?plain(de).replace(/…/g,''):de.replace(/<[^>]+>/g,'').replace(/…/g,'');
+  const btn='<button class="act" data-sayx="'+esc(txt)+'" aria-label="朗读">'+ICON.say+'</button>';
+  // the read-aloud button stays on the same line as the last word
+  const glue=h=>{ const w=Math.max(h.lastIndexOf('<span class="w"'),h.lastIndexOf('<span class="w ')), p=w<0?h.lastIndexOf(' ')+1:w, t=h.slice(p);
+    return (t.match(/<\w/g)||[]).length===(t.match(/<\//g)||[]).length?h.slice(0,p)+'<span class="nb">'+t+btn+'</span>':h+btn; };
+  return '<span class="ex'+(zh||alone?'':' in')+'">'+(ann!=null?'<span class="de" lang="'+C.P.lang+'">'+glue(renderDe(de))+'</span>':'<span class="dx" lang="'+C.P.lang+'">'+glue(de)+'</span>')
+    +(zh?'<span class="exz">'+zh+'</span>':'')+'</span>';
+}
 function renderLessonHtml(l,li){
-  const parts=l.html.replace(/\[\[(.*?)\]\]/g,(_,de)=>'<span class="ex"><span class="de" lang="'+C.P.lang+'">'+renderDe(de)+'</span> <button class="act" data-sayx="'+esc(plain(de).replace(/…/g,''))+'" aria-label="朗读">'+ICON.say+'</button></span>')
+  const parts=l.html.replace(/\[\[(.*?)\]\]|\(\((.*?)\)\)/g,(m,a,f,off,all)=>exHtml(m,a,f,off,all))
     .replace(/\{\{quiz(?::([\w-]+))?\}\}/g,(_,sec)=>l.quiz?quizHtml(li,sec||null):'').split('<h4>');
   // every <h4> opens a section that can be folded; which ones are folded is remembered per lesson
-  const fs=new Set(S.own.get('folds',{})[lkey(l,li)]||[]);
+  const fs=new Set(S.own.get('folds2',{})[lkey(l,li)]||[]);
   return parts[0]+parts.slice(1).map((p,k)=>{ const e=p.indexOf('</h4>'), f=fs.has(k);
     return '<section class="lsec'+(f?' folded':'')+'" data-fold="'+k+'"><h4 role="button" tabindex="0" aria-expanded="'+!f+'" data-linkok>'+p.slice(0,e)+'</h4><div class="lsec-b"'+(f?' hidden':'')+'>'+p.slice(e+5)+'</div></section>'; }).join('');
 }
 function toggleSec(h){ const sec=h.parentNode, body=h.nextElementSibling, f=!body.hidden, li=+sec.closest('.lesson').dataset.l, k=lkey(C.lessons[li],li);
   body.hidden=f; sec.classList.toggle('folded',f); h.setAttribute('aria-expanded',!f);
-  const all=S.own.get('folds',{}), set=new Set(all[k]||[]); f?set.add(+sec.dataset.fold):set.delete(+sec.dataset.fold);
-  if(set.size) all[k]=[...set]; else delete all[k]; S.own.set('folds',all); }
+  const all=S.own.get('folds2',{}), set=new Set(all[k]||[]); f?set.add(+sec.dataset.fold):set.delete(+sec.dataset.fold);
+  if(set.size) all[k]=[...set]; else delete all[k]; S.own.set('folds2',all); }
 function renderLessons(){
   const m=C.meta, isBook=C.kind==='book', it=m.intro||{};
   $('#iEyebrow').textContent=it.eyebrow||''; $('#iH').textContent=it.h||m.title; $('#iP').textContent=it.p||'';
